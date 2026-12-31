@@ -1,4 +1,5 @@
 {% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
 
 {% block title %}{{ 'Сервера DayZ — мониторинг серверов дейз: онлайн, IP, PvE и PvP'|trans }}{% if listingPage > 1 %} — {{ 'Страница '|trans }}{{ listingPage }}{% endif %}{% endblock %}
 {% block description %}{{ 'Все сервера DayZ (дейз) в одном списке: онлайн игроков, IP и порт, карты, моды и история активности. Фильтры PvE, PvP, 1PP и поиск по названию.'|trans }}{% endblock %}
@@ -33,11 +34,12 @@
     </div>
     <p class="monitor-intro">{{ 'Онлайн игроков, IP и порты, карты и моды серверов DayZ. Найдите сервер под своё время игры и подключитесь.'|trans }}</p>
     <nav class="monitor-shortcuts" aria-label="{{ 'Быстрый выбор серверов'|trans }}">
-        <a href="{{ path('monitoring_mode', {mode: 'pve'}) }}">{{ 'PvE серверы DayZ'|trans }}</a>
-        <a href="{{ path('monitoring_mode', {mode: 'pvp'}) }}">{{ 'PvP серверы DayZ'|trans }}</a>
-        <a href="{{ path('monitoring_mode', {mode: 'vanilla'}) }}">{{ 'Серверы DayZ без модов'|trans }}</a>
-        <a href="{{ path('monitoring_mode', {mode: 'modded'}) }}">{{ 'Серверы DayZ с модами'|trans }}</a>
+        <a href="{{ href('monitoring_mode', {mode: 'pve'}) }}">{{ 'PvE серверы DayZ'|trans }}</a>
+        <a href="{{ href('monitoring_mode', {mode: 'pvp'}) }}">{{ 'PvP серверы DayZ'|trans }}</a>
+        <a href="{{ href('monitoring_mode', {mode: 'vanilla'}) }}">{{ 'Серверы DayZ без модов'|trans }}</a>
+        <a href="{{ href('monitoring_mode', {mode: 'modded'}) }}">{{ 'Серверы DayZ с модами'|trans }}</a>
         <a href="#server-maps">{{ 'Выбрать карту'|trans }} ↓</a>
+        <a href="{{ href('guide_mods') }}">{{ 'Как установить моды для сервера'|trans }}</a>
     </nav>
     <form class="monitor-filters" role="search">
         <label class="monitor-search">{{ 'Поиск серверов'|trans }}
@@ -75,9 +77,9 @@
     </table>
     <nav class="monitor-pagination" aria-label="{{ 'Страницы серверов'|trans }}">
         {% set lang_params = app.request.locale == 'en' ? {lang: 'en'} : {} %}
-        <a class="button button-outline" data-prev{% if listingPage > 1 %} href="{{ path('monitoring', lang_params|merge(listingPage > 2 ? {page: listingPage - 1} : {})) }}" rel="prev"{% else %} aria-disabled="true" tabindex="-1"{% endif %}>{{ 'Назад'|trans }}</a>
+        <a class="button button-outline" data-prev{% if listingPage > 1 %} href="{{ href('monitoring', lang_params|merge(listingPage > 2 ? {page: listingPage - 1} : {})) }}" rel="prev"{% else %} aria-disabled="true" tabindex="-1"{% endif %}>{{ 'Назад'|trans }}</a>
         <span data-page>{{ 'Страница '|trans }}{{ listingPage }}{{ ' из '|trans }}{{ listingPages }}</span>
-        <a class="button button-outline" data-next{% if listingPage < listingPages %} href="{{ path('monitoring', lang_params|merge({page: listingPage + 1})) }}" rel="next"{% else %} aria-disabled="true" tabindex="-1"{% endif %}>{{ 'Далее'|trans }}</a>
+        <a class="button button-outline" data-next{% if listingPage < listingPages %} href="{{ href('monitoring', lang_params|merge({page: listingPage + 1})) }}" rel="next"{% else %} aria-disabled="true" tabindex="-1"{% endif %}>{{ 'Далее'|trans }}</a>
     </nav>
     {% include 'landing/_collections.html.twig' %}
     <section class="monitor-help" aria-labelledby="monitor-help-title">
@@ -88,7 +90,7 @@
             <h3>{{ 'PvE, PvP и карты'|trans }}</h3>
             <p>{{ 'Выберите карту и режим в параметрах или откройте отдельную подборку выше. Режим определяется по тегам названия; правила, рейды и вайпы проверяйте у администрации сервера.'|trans }}</p>
             <h3>{{ 'Как зайти по IP и установить моды?'|trans }}</h3>
-            <p>{{ 'Скопируйте IP и игровой порт из списка. Для сервера без модов подойдёт прямое подключение DayZ. Для сервера с модами PREPISKA найдёт нужные подписки Steam Workshop и дождётся загрузки перед запуском.'|trans }} <a href="{{ path('landing') }}">{{ 'DayZ лаунчер без VPN в России'|trans }} →</a></p>
+            <p>{{ 'Скопируйте IP и игровой порт из списка. Для сервера без модов подойдёт прямое подключение DayZ. Для сервера с модами PREPISKA найдёт нужные подписки Steam Workshop и дождётся загрузки перед запуском.'|trans }} <a href="{{ href('landing') }}">{{ 'DayZ лаунчер без VPN в России'|trans }} →</a></p>
         </div>
     </section>
     <p class="visually-hidden" data-copy-status role="status" aria-live="polite"></p>

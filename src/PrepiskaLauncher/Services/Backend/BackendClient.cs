@@ -41,6 +41,12 @@ public sealed class BackendClient
     /// <summary>Анонимный ID установки (GUID в %AppData%).</summary>
     public string LauncherId { get; }
 
+    /// <summary>Одноразовый токен с сайта, если лаунчер открыли по ссылке подключения.</summary>
+    public string? PendingLinkToken { get; set; }
+
+    /// <summary>Сервер, выбранный на сайте: ip-queryPort.</summary>
+    public string? PendingServerSlug { get; set; }
+
     public Uri Url(string relativePath) => new(BaseUri, relativePath.TrimStart('/'));
 
     private static string LoadOrCreateLauncherId()

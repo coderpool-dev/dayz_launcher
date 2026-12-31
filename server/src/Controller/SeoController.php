@@ -37,7 +37,7 @@ final class SeoController
                 $xml .= '<xhtml:link rel="alternate" hreflang="' . htmlspecialchars($hreflang, ENT_XML1)
                     . '" href="' . htmlspecialchars($href, ENT_XML1) . '"/>';
             }
-            if ($url['lastmod']) {
+            if (!empty($url['lastmod'])) {
                 $xml .= '<lastmod>' . gmdate('Y-m-d\TH:i:s\Z', $url['lastmod']) . '</lastmod>';
             }
             $xml .= "</url>\n";

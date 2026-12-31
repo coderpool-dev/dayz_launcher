@@ -27,7 +27,7 @@ final class PlayEventCrudController extends AbstractCrudController
             ->setEntityLabelInSingular('нажатие «Играть»')
             ->setEntityLabelInPlural('Нажатия «Играть»')
             ->setDefaultSort(['createdAt' => 'DESC'])
-            ->setSearchFields(['serverName', 'serverAddress', 'ip', 'launcherId']);
+            ->setSearchFields(['serverName', 'serverAddress', 'launcherId']);
     }
 
     public function configureActions(Actions $actions): Actions
@@ -40,7 +40,7 @@ final class PlayEventCrudController extends AbstractCrudController
         return $filters
             ->add(DateTimeFilter::new('createdAt', 'Время'))
             ->add(TextFilter::new('serverName', 'Сервер'))
-            ->add(TextFilter::new('ip', 'IP'));
+            ->add(TextFilter::new('launcherId', 'ID установки'));
     }
 
     public function configureFields(string $pageName): iterable
@@ -48,7 +48,6 @@ final class PlayEventCrudController extends AbstractCrudController
         yield DateTimeField::new('createdAt', 'Время');
         yield TextField::new('serverName', 'Сервер')->setMaxLength(255);
         yield TextField::new('serverAddress', 'Адрес')->setMaxLength(64);
-        yield TextField::new('ip', 'IP игрока');
         yield TextField::new('version', 'Версия лаунчера');
         yield TextField::new('launcherId', 'ID установки')->hideOnIndex();
     }

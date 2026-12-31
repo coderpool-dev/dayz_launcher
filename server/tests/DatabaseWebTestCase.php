@@ -6,6 +6,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
@@ -20,6 +21,7 @@ abstract class DatabaseWebTestCase extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'ru');
+        $this->client->getCookieJar()->set(new Cookie('pa_consent', 'yes'));
         $container = static::getContainer();
 
         (new Filesystem())->remove($container->getParameter('app.data_dir'));

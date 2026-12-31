@@ -1,4 +1,5 @@
 {% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
 
 {% block title %}{{ 'Сервер не найден — мониторинг DayZ'|trans }}{% endblock %}
 {% block description %}{{ 'Сервер выключен или давно пустует. Найдите другой сервер DayZ в мониторинге.'|trans }}{% endblock %}
@@ -11,6 +12,6 @@
 {% block content %}
 <section class="monitor container">
     <h1>{{ 'Сервер не найден'|trans }}</h1>
-    <p class="monitor-intro">{{ 'Сервер выключен или давно пустует, поэтому его нет в списке. Найдите другой в'|trans }} <a href="{{ path('monitoring') }}">{{ 'мониторинге серверов DayZ'|trans }}</a>.</p>
+    <p class="monitor-intro">{{ 'Сервер выключен или давно пустует, поэтому его нет в списке. Найдите другой в'|trans }} <a href="{{ href('monitoring') }}">{{ 'мониторинге серверов DayZ'|trans }}</a>.</p>
 </section>
 {% endblock %}

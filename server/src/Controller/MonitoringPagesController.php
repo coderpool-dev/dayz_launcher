@@ -5,7 +5,10 @@ namespace App\Controller;
 use App\Release\ReleaseRepository;
 use App\Seo\MonitoringPages;
 use App\Seo\SeoIndex;
+use App\Geo\CountryDatabase;
+use App\ServerList\CachedServerListProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -54,7 +57,7 @@ final class MonitoringPagesController extends AbstractController
     }
 
     #[Route('/monitoring/server/{slug}', name: 'monitoring_server', requirements: ['slug' => '[0-9a-f.:]{3,45}-[0-9]{1,5}'], methods: ['GET'])]
-    public function server(string $slug): Response
+    public function server(string $slug, Request $request): Response
     {
         $server = $this->index->server($slug);
         if ($server === null) {
@@ -65,16 +68,21 @@ final class MonitoringPagesController extends AbstractController
             return $response;
         }
 
+        $observedAt = $server['lastSeen'] ?? $this->index->read()['updatedAt'];
+        $freshFor = $observedAt + CachedServerListProvider::FRESH_TTL - time();
+        $live = empty($server['offline']) && $freshFor > 0;
+        $server['country'] = CountryDatabase::label((string) ($server['countryCode'] ?? $server['country'] ?? ''), $request->getLocale());
         $response = $this->render('landing/server.html.twig', [
             'release' => $this->releases->latestPublished(),
             'server' => $server,
             'indexable' => SeoIndex::isIndexable($server),
             'map' => $this->index->maps()[$server['map']] ?? null,
             'modes' => MonitoringPages::modes(),
-            'updatedAt' => $this->index->read()['updatedAt'],
+            'updatedAt' => $observedAt,
+            'live' => $live,
         ]);
 
-        return $this->cached($response);
+        return $this->cached($response)->setMaxAge($live ? min(120, $freshFor) : 120);
     }
 
     private function listing(string $kind, string $key, array $servers, array $page): Response

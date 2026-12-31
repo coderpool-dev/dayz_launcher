@@ -13,7 +13,7 @@ function browser(options = {}) {
     const window = { addEventListener: (name, handler) => { listeners[name] = handler; } };
     window.self = window;
     window.top = options.frame ? {} : window;
-    const document = { visibilityState: options.hidden ? 'hidden' : 'visible', addEventListener: (name, handler) => { listeners[name] = handler; } };
+    const document = { visibilityState: options.hidden ? 'hidden' : 'visible', cookie: options.cookie ?? 'pa_consent=yes', addEventListener: (name, handler) => { listeners[name] = handler; } };
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../../public/landing/traffic.js'), 'utf8'), {
         window, document, navigator: { webdriver: options.webdriver || false }, performance: { now: () => now },
         setInterval: callback => { tick = callback; return 1; }, clearInterval: () => { cleared = true; },
@@ -65,6 +65,14 @@ test('time spent in a hidden tab is not counted', () => {
     page.advance(2000);
     page.tick();
     assert.equal(page.requests.length, 1);
+});
+
+test('without analytics consent the visit is not confirmed', () => {
+    const page = browser({ cookie: '' });
+    page.advance(6000);
+    page.tick();
+    assert.deepEqual(page.listeners, {});
+    assert.equal(page.requests.length, 0);
 });
 
 test('webdriver and embedded frames do not send analytics', () => {

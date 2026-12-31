@@ -1,7 +1,10 @@
 {% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
 
 {% block title %}{{ 'Поддержка PREPISKA — лаунчер не работает'|trans }}{% endblock %}
 {% block description %}{{ 'Лаунчер DayZ не запускается или не грузит серверы? Напишите нам, и мы поможем.'|trans }}{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block structured_data %}{% endblock %}
 {% block page_assets %}
     <link rel="stylesheet" href="{{ asset('landing/monitoring.css') }}">
     <style>
@@ -18,16 +21,16 @@
 
 {% block content %}
 <article class="monitor guide container">
-    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ path('landing') }}">{{ 'Лаунчер'|trans }}</a> <span aria-hidden="true">/</span> <span>{{ 'Поддержка'|trans }}</span></nav>
+    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ href('landing') }}">{{ 'Лаунчер'|trans }}</a> <span aria-hidden="true">/</span> <span>{{ 'Поддержка'|trans }}</span></nav>
     <h1>{{ 'Поддержка'|trans }}</h1>
     <p class="guide-lead">{{ 'Лаунчер не запускается, не грузит серверы или не скачивает моды? Опишите проблему — мы прочитаем и ответим по указанному контакту.'|trans }}</p>
-    <p>{{ 'Сначала загляните в'|trans }} <a href="{{ path('guide_dzsa') }}">{{ 'инструкцию, что делать, если лаунчер не работает'|trans }}</a>.</p>
+    <p>{{ 'Сначала загляните в'|trans }} <a href="{{ href('guide_dzsa') }}">{{ 'инструкцию, что делать, если лаунчер не работает'|trans }}</a>.</p>
 
     {% if sent %}
         <p class="support-notice" role="status">{{ 'Спасибо! Обращение отправлено, мы свяжемся с вами.'|trans }}</p>
     {% else %}
         {% if error %}<p class="support-notice support-error" role="alert">{{ error|trans }}</p>{% endif %}
-        <form class="support-form" method="post" action="{{ path('support') }}">
+        <form class="support-form" method="post" action="{{ href('support') }}">
             <label>{{ 'Имя'|trans }}
                 <input type="text" name="name" value="{{ values.name }}" maxlength="100" required autocomplete="nickname">
             </label>

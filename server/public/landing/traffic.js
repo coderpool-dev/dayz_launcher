@@ -1,6 +1,7 @@
 (function () {
     'use strict';
     if (navigator.webdriver || window.self !== window.top) return;
+    if (!(document.cookie || '').split('; ').some(function (part) { return part === 'pa_consent=yes'; })) return;
     var started = document.visibilityState === 'visible' ? performance.now() : null;
     var visibleTime = 0;
     var interacted = false;

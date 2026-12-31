@@ -11,10 +11,14 @@ final class LauncherEvent
     public const START = 'start';
     /** Лаунчер открыт (раз в несколько минут) — для онлайна. */
     public const HEARTBEAT = 'heartbeat';
-    /** Нажата кнопка «Играть». */
+    /** Нажата кнопка «Играть». Это ещё не старт процесса DayZ. */
     public const PLAY = 'play';
+    /** Клиент подтвердил, что процесс DayZ запущен. */
+    public const DAYZ_START = 'dayz_start';
+    /** Лаунчер принял одноразовый токен с сайта. */
+    public const LINK = 'link';
 
-    public const TYPES = [self::START, self::HEARTBEAT, self::PLAY];
+    public const TYPES = [self::START, self::HEARTBEAT, self::PLAY, self::DAYZ_START, self::LINK];
 
     public function __construct(
         public readonly string $type,
@@ -24,6 +28,8 @@ final class LauncherEvent
         public readonly string $serverId = '',
         public readonly string $serverName = '',
         public readonly string $serverAddress = '',
+        public readonly string $eventId = '',
+        public readonly string $linkToken = '',
     ) {
     }
 
@@ -50,6 +56,8 @@ final class LauncherEvent
             mb_substr(preg_replace('/\D/', '', (string) ($payload['serverId'] ?? '')) ?? '', 0, 20),
             mb_substr(trim((string) ($payload['serverName'] ?? '')), 0, 255),
             mb_substr(trim((string) ($payload['serverAddress'] ?? '')), 0, 64),
+            mb_substr(trim((string) ($payload['eventId'] ?? '')), 0, 64),
+            mb_substr(trim((string) ($payload['linkToken'] ?? '')), 0, 64),
         );
     }
 

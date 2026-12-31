@@ -19,13 +19,16 @@ final class TrafficRecorder
     public const FIRST_TOUCH_COOKIE = 'ft';
     private const FIRST_TOUCH_TTL = 90 * 86400;
 
-    public function __construct(private readonly EntityManagerInterface $em, private readonly BrowserTraffic $browser)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly BrowserTraffic $browser,
+        private readonly AnalyticsConsent $consent,
+    ) {
     }
 
     public function recordVisit(Request $request, Response $response): void
     {
-        if (!$this->browser->isBrowser($request)) {
+        if (!$this->browser->isBrowser($request) || !$this->consent->allowed($request)) {
             return;
         }
 
@@ -55,7 +58,7 @@ final class TrafficRecorder
     /** Скачивание установщика из браузера. Лаунчер скачивает обновления своим HTTP-клиентом — их не считаем. */
     public function recordDownload(Request $request): void
     {
-        if (!$this->browser->isBrowser($request)) {
+        if (!$this->browser->isBrowser($request) || !$this->consent->allowed($request)) {
             return;
         }
 
@@ -90,7 +93,7 @@ final class TrafficRecorder
             substr($landing, 0, 512),
             $utmSource,
             $utmCampaign,
-            (string) $request->getClientIp(),
+            '',
         );
         $event->identify($visit['verification'] ?? TrafficEvent::PENDING, $visit['visitor_id'] ?? $visitorId, isset($visit['id']) ? (int) $visit['id'] : null, $request->headers->get('User-Agent', ''));
         if ($visit !== null) {
@@ -100,7 +103,7 @@ final class TrafficRecorder
                  FROM traffic_event v WHERE v.id = ? AND v.type = 'visit'
                  AND NOT EXISTS (SELECT 1 FROM traffic_event d WHERE d.visit_id = v.id AND d.type = 'download')",
                 [$event->getCreatedAt()->format('Y-m-d H:i:s'), $type, $event->getSource(), $referrer, TrafficSource::host($referrer), $event->getLandingPath(), $utmSource, $utmCampaign,
-                    (string) $request->getClientIp(), substr($request->headers->get('User-Agent', ''), 0, 512), (new \DateTimeImmutable())->format('Y-m-d H:i:s'), $visit['id']],
+                    '', substr($request->headers->get('User-Agent', ''), 0, 512), (new \DateTimeImmutable())->format('Y-m-d H:i:s'), $visit['id']],
             );
 
             return $event;

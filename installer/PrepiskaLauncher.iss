@@ -61,6 +61,11 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,Microsoft.Web.WebVi
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\prepiska"; ValueType: string; ValueName: ""; ValueData: "URL:PREPISKA Protocol"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\prepiska"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\prepiska\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+
 [Run]
 ; Обычная установка — галочка «Запустить» на последней странице.
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent

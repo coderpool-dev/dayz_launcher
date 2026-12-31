@@ -1,0 +1,8 @@
+<div class="consent-banner" id="consent-banner" hidden>
+    <p>{{ 'Разрешить анонимную аналитику и связь сайта с лаунчером? Без согласия источник запуска останется неизвестным. IP посетителя не сохраняется.'|trans }}</p>
+    <div class="consent-actions">
+        <button type="button" class="button button-primary button-small" data-consent="yes">{{ 'Разрешить'|trans }}</button>
+        <button type="button" class="button button-outline button-small" data-consent="no">{{ 'Отказаться'|trans }}</button>
+    </div>
+</div>
+<script src="{{ asset('landing/consent.js') }}" defer></script>

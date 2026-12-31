@@ -32,10 +32,10 @@ final class StatsQuery
         return (int) $this->db->fetchOne('SELECT COUNT(*) FROM launcher_install');
     }
 
-    /** Уникальные IP, запускавшие лаунчер сегодня. */
+    /** Уникальные установки, запускавшие лаунчер сегодня. */
     public function uniqueIpsToday(): int
     {
-        return (int) $this->db->fetchOne('SELECT COUNT(DISTINCT ip) FROM daily_activity WHERE day = ?', [$this->today()]);
+        return (int) $this->db->fetchOne('SELECT COUNT(DISTINCT launcher_id) FROM daily_activity WHERE day = ?', [$this->today()]);
     }
 
     public function playsToday(): int
@@ -54,7 +54,7 @@ final class StatsQuery
 
         $activity = [];
         foreach ($this->db->fetchAllAssociative(
-            'SELECT day, COUNT(DISTINCT ip) AS ips, COUNT(DISTINCT launcher_id) AS launchers FROM daily_activity WHERE day >= ? GROUP BY day',
+            'SELECT day, COUNT(DISTINCT launcher_id) AS ips, COUNT(DISTINCT launcher_id) AS launchers FROM daily_activity WHERE day >= ? GROUP BY day',
             [$from->format('Y-m-d')],
         ) as $row) {
             $activity[$row['day']] = $row;
@@ -91,7 +91,7 @@ final class StatsQuery
             'plays' => (int) $row['plays'],
             'players' => (int) $row['players'],
         ], $this->db->fetchAllAssociative(
-            'SELECT server_name, server_address, COUNT(*) AS plays, COUNT(DISTINCT ip) AS players
+            'SELECT server_name, server_address, COUNT(*) AS plays, COUNT(DISTINCT launcher_id) AS players
              FROM play_event WHERE created_at >= ?
              GROUP BY server_address, server_name ORDER BY plays DESC LIMIT ' . (int) $limit,
             [$this->format($this->clock->now()->modify("-{$days} days"))],

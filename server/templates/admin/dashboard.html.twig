@@ -12,7 +12,7 @@
         </div>
         <div class="stat-card">
             <div class="value">{{ uniqueIpsToday }}</div>
-            <div class="label">Уникальных IP сегодня</div>
+            <div class="label">Уникальных лаунчеров сегодня</div>
         </div>
         <div class="stat-card">
             <div class="value">{{ playsToday }}</div>
@@ -151,7 +151,7 @@
                 data: {
                     labels,
                     datasets: [
-                        { label: 'Уникальные IP', data: daily.map((d) => d.uniqueIps), borderColor: '#7c3aed', backgroundColor: '#7c3aed22', fill: true, tension: 0.3 },
+                        { label: 'Уникальные лаунчеры', data: daily.map((d) => d.uniqueIps), borderColor: '#7c3aed', backgroundColor: '#7c3aed22', fill: true, tension: 0.3 },
                         { label: 'Нажатия «Играть»', data: daily.map((d) => d.plays), borderColor: '#f59e0b', backgroundColor: '#f59e0b22', fill: false, tension: 0.3 }
                     ]
                 },

@@ -90,6 +90,8 @@ final class MonitoringPagesTest extends DatabaseWebTestCase
         self::assertSelectorExists('link[rel="canonical"][href="https://prepiskadayz.ru/monitoring/server/1.2.3.4-2302"]');
         self::assertSelectorExists('meta[name="robots"][content^="index"]');
         self::assertStringContainsString('1.2.3.4:2300', $crawler->filter('main')->text());
+        self::assertSelectorTextContains('.server-facts', 'Режим');
+        self::assertSelectorExists('a.button[href="/connect/1.2.3.4-2302"]');
         self::assertSelectorExists('a[href="https://steamcommunity.com/sharedfiles/filedetails/?id=1559212036"]');
         $schema = json_decode($crawler->filter('script[type="application/ld+json"]')->text(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('GameServer', $schema['@graph'][1]['@type']);
@@ -188,7 +190,7 @@ final class MonitoringPagesTest extends DatabaseWebTestCase
 
         $this->client->request('GET', '/monitoring?page=3&lang=en');
         self::assertSelectorExists('link[rel="canonical"][href="https://prepiskadayz.ru/monitoring?page=3&lang=en"]');
-        self::assertSelectorExists('link[hreflang="ru"][href="https://prepiskadayz.ru/monitoring?page=3&lang=ru"]');
+        self::assertSelectorExists('link[hreflang="ru"][href="https://prepiskadayz.ru/monitoring?page=3"]');
         self::assertSelectorExists('[data-next][aria-disabled="true"]:not([href])');
         foreach (['4', '0', '-1', 'invalid', '1&page[]=2'] as $page) {
             $this->client->request('GET', '/monitoring?page=' . $page);
@@ -208,6 +210,13 @@ final class MonitoringPagesTest extends DatabaseWebTestCase
         self::assertContains('https://prepiskadayz.ru/monitoring/pve', $locations);
         self::assertContains('https://prepiskadayz.ru/monitoring/server/1.2.3.4-2302', $locations);
         self::assertNotContains('https://prepiskadayz.ru/monitoring/server/9.9.9.9-2302', $locations);
+        foreach (['https://prepiskadayz.ru/', 'https://prepiskadayz.ru/dayz-qe', 'https://prepiskadayz.ru/download'] as $required) {
+            self::assertContains($required, $locations);
+        }
+        $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        foreach ($xml->url as $url) {
+            self::assertNotSame('', trim((string) $url->lastmod), (string) $url->loc . ' без lastmod');
+        }
 
         $this->client->request('GET', '/indexnow.txt');
         self::assertResponseIsSuccessful();

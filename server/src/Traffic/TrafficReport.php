@@ -117,8 +117,8 @@ final class TrafficReport
     }
 
     /**
-     * Новые установки за период по источнику последнего скачивания с того же IP за 48 часов
-     * до первого запуска. Нет такого скачивания — «Неизвестно» (скачали до начала учёта, через VPN и т. п.).
+     * Новые установки за период по источнику одноразового токена сайт → лаунчер.
+     * Совпадение IP больше не используется. Нет токена — «Неизвестно».
      *
      * @return array<string, int>
      */
@@ -126,10 +126,9 @@ final class TrafficReport
     {
         return array_map('intval', $this->db->fetchAllKeyValue(
             "SELECT COALESCE((
-                SELECT t.source FROM traffic_event t
-                WHERE t.type = 'download' AND t.verification = 'confirmed' AND t.ip = i.last_ip
-                  AND t.created_at <= i.first_seen_at AND t.created_at >= datetime(i.first_seen_at, '-" . self::INSTALL_MATCH_HOURS . " hours')
-                ORDER BY t.created_at DESC LIMIT 1
+                SELECT l.source FROM launcher_link l
+                WHERE l.launcher_id = i.launcher_id AND l.consumed_at IS NOT NULL
+                ORDER BY l.consumed_at DESC LIMIT 1
             ), ?) AS source, COUNT(*) FROM launcher_install i WHERE i.first_seen_at >= ? GROUP BY source",
             [TrafficSource::UNKNOWN, $from],
         ));

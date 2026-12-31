@@ -29,12 +29,47 @@ final class CountryDatabase
     /** Название страны по-русски: «RU» → «Россия». Без расширения intl остаётся код. */
     public static function name(string $code): string
     {
-        static $names = [];
+        return self::label($code, 'ru');
+    }
+
+    /** Название страны на языке страницы. Принимает ISO-код или уже сохранённое русское имя. */
+    public static function label(string $codeOrName, string $locale): string
+    {
+        $code = self::code($codeOrName);
         if ($code === '' || !class_exists(\Locale::class)) {
-            return $code;
+            return $codeOrName;
         }
 
-        return $names[$code] ??= (\Locale::getDisplayRegion('-' . $code, 'ru') ?: $code);
+        $lang = $locale === 'en' ? 'en' : 'ru';
+
+        return \Locale::getDisplayRegion('-' . $code, $lang) ?: $code;
+    }
+
+    public static function code(string $codeOrName): string
+    {
+        $value = strtoupper(trim($codeOrName));
+        if (preg_match('/^[A-Z]{2}$/', $value) === 1) {
+            return $value;
+        }
+        if ($codeOrName === '' || !class_exists(\Locale::class)) {
+            return '';
+        }
+
+        static $fromRu = null;
+        if ($fromRu === null) {
+            $fromRu = [];
+            foreach (range('A', 'Z') as $a) {
+                foreach (range('A', 'Z') as $b) {
+                    $code = $a . $b;
+                    $name = \Locale::getDisplayRegion('-' . $code, 'ru');
+                    if (is_string($name) && $name !== '' && $name !== $code) {
+                        $fromRu[$name] = $code;
+                    }
+                }
+            }
+        }
+
+        return $fromRu[$codeOrName] ?? '';
     }
 
     public function path(): string

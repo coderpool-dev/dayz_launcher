@@ -70,8 +70,9 @@ public sealed class MainForm : Form
     private bool _stateDirty;
     private bool _stateIncludeServers;
 
-    public MainForm()
+    public MainForm(string[]? args = null)
     {
+        ApplyLaunchArgs(args ?? []);
         _serverDirectory = new ServerDirectoryService(_backend);
         _telemetry = new LauncherTelemetry(_backend);
         _updates = new UpdateService(_backend);
@@ -125,6 +126,8 @@ public sealed class MainForm : Form
         base.OnShown(e);
         Log.Write($"App SHOWN version={AppInfo.Version}");
         _telemetry.Report(LauncherTelemetry.Start);
+        if (!string.IsNullOrWhiteSpace(_backend.PendingLinkToken))
+            _telemetry.Report(LauncherTelemetry.Link);
 
         _steamProfile = _steam.FindProfile();
         if (!string.IsNullOrWhiteSpace(_steamProfile?.PersonaName)
@@ -321,6 +324,13 @@ public sealed class MainForm : Form
 
             await UpdateSavedServersAsync(ct);
 
+            if (_backend.PendingServerSlug is { } slug)
+            {
+                var pending = _servers.FirstOrDefault(server =>
+                    string.Equals($"{server.Ip}-{(server.QueryPort > 0 ? server.QueryPort : server.Port)}", slug, StringComparison.OrdinalIgnoreCase));
+                if (pending is not null)
+                    _selectedServerId = pending.Id;
+            }
             if (_selectedServerId is not { } selectedId || !IsKnownServer(selectedId))
                 _selectedServerId = DefaultServerId();
 
@@ -547,6 +557,8 @@ public sealed class MainForm : Form
             SetStatus("Запускаю DayZ...");
             var result = await _gameLauncher.LaunchAsync(server, _settings.PlayerName);
             Log.Write($"Launch RESULT ok={result.Ok} message='{result.Message}'");
+            if (result.Ok)
+                _telemetry.Report(LauncherTelemetry.DayzStart, server);
             SetStatus(result.Message);
         }
         catch (Exception ex)
@@ -886,6 +898,34 @@ public sealed class MainForm : Form
             case "close":
                 Close();
                 break;
+        }
+    }
+
+    private void ApplyLaunchArgs(string[] args)
+    {
+        foreach (var arg in args)
+        {
+            if (!arg.StartsWith("prepiska://", StringComparison.OrdinalIgnoreCase)
+                && !arg.Contains("server=", StringComparison.OrdinalIgnoreCase)
+                && !arg.Contains("token=", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var query = arg;
+            var q = arg.IndexOf('?');
+            if (q >= 0)
+                query = arg[(q + 1)..];
+            foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var pair = part.Split('=', 2);
+                if (pair.Length != 2)
+                    continue;
+                var key = Uri.UnescapeDataString(pair[0]);
+                var value = Uri.UnescapeDataString(pair[1]);
+                if (key.Equals("server", StringComparison.OrdinalIgnoreCase))
+                    _backend.PendingServerSlug = value;
+                if (key.Equals("token", StringComparison.OrdinalIgnoreCase) || key.Equals("link", StringComparison.OrdinalIgnoreCase))
+                    _backend.PendingLinkToken = value;
+            }
         }
     }
 }

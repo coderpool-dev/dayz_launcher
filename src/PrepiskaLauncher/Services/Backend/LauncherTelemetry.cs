@@ -14,6 +14,8 @@ public sealed class LauncherTelemetry(BackendClient backend)
     public const string Start = "start";
     public const string Heartbeat = "heartbeat";
     public const string Play = "play";
+    public const string DayzStart = "dayz_start";
+    public const string Link = "link";
 
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
 
@@ -37,6 +39,11 @@ public sealed class LauncherTelemetry(BackendClient backend)
             payload["serverName"] = server.Name;
             payload["serverAddress"] = $"{server.Ip}:{(server.GamePort > 0 ? server.GamePort : server.Port)}";
         }
+
+        if (eventType == DayzStart)
+            payload["eventId"] = Guid.NewGuid().ToString();
+        if (!string.IsNullOrWhiteSpace(backend.PendingLinkToken))
+            payload["linkToken"] = backend.PendingLinkToken;
 
         try
         {

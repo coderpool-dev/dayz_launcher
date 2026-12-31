@@ -112,6 +112,7 @@ final class ConfirmedTrafficTest extends DatabaseWebTestCase
         $this->ageVisit();
         $this->confirm();
         $this->client->getCookieJar()->clear();
+        $this->client->getCookieJar()->set(new Cookie('pa_consent', 'yes'));
         $this->visit('/');
         $this->ageVisit();
         $this->confirm();

@@ -6,18 +6,19 @@ use App\Geo\CountryDatabase;
 use App\ServerList\ServerCategories;
 use App\ServerList\ServerListPublisher;
 use App\ServerList\ServerPopulationHistory;
+use App\ServerList\Utf8Text;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Компактный снимок серверов для страниц под поисковики: мониторинг, карты, режимы, страница сервера.
  *
- * Полный список — мегабайты JSON, читать его на каждый заход робота нельзя. Индекс пишется
- * PHP-файлом (`return [...]`): OPcache держит его в общей памяти, и чтение почти бесплатно.
+ * Снимок хранится как данные. Компиляция большого массива PHP при холодном OPcache
+ * превышала лимит памяти PHP-FPM. Имена серверов могут содержать произвольные байты.
  * Пересобирается после каждого обновления списка (cron раз в 2 минуты).
  */
 final class SeoIndex
 {
-    private const FILE = 'seo-index.php';
+    private const FILE = 'seo-index.bin';
     /** Моды храним только у живых серверов: у пустых страница всё равно закрыта от индекса. */
     private const MAX_MODS = 80;
 
@@ -56,7 +57,7 @@ final class SeoIndex
             if (isset($entries[$slug])) {
                 continue;
             }
-            $name = trim((string) preg_replace('/\s+/u', ' ', (string) ($server['displayName'] ?? $server['name'] ?? '')));
+            $name = Utf8Text::clean((string) ($server['displayName'] ?? $server['name'] ?? ''));
             $players = (int) ($server['players'] ?? 0);
             $population = $populationSummary['servers'][ServerPopulationHistory::key($server)] ?? null;
             $categories = $this->categories->classify($server);
@@ -84,6 +85,7 @@ final class SeoIndex
                 'perspective' => (string) ($server['perspective'] ?? ''),
                 'password' => (bool) ($server['password'] ?? false),
                 'sponsor' => (bool) ($server['sponsor'] ?? false),
+                'countryCode' => CountryDatabase::code((string) ($server['country'] ?? '')),
                 'country' => CountryDatabase::name((string) ($server['country'] ?? '')),
                 'time' => (string) ($server['serverTime'] ?? ''),
                 'modCount' => count($server['modIds'] ?? []),
@@ -115,13 +117,9 @@ final class SeoIndex
 
         (new Filesystem())->dumpFile(
             $this->directory . '/' . self::FILE,
-            // var_export без отступов: файл вдвое меньше, OPcache компилирует его быстрее.
-            '<?php return ' . preg_replace('/\n\s+/', '', var_export(['updatedAt' => $updatedAt, 'modNames' => $modNames, 'servers' => $entries], true)) . ';',
+            serialize(['updatedAt' => $updatedAt, 'modNames' => $modNames, 'servers' => $entries]),
         );
         $this->loaded = null;
-        if (function_exists('opcache_invalidate')) {
-            @opcache_invalidate($this->directory . '/' . self::FILE, true);
-        }
     }
 
     /** @return array{updatedAt: int, servers: array<string, array>} */
@@ -129,8 +127,14 @@ final class SeoIndex
     {
         if ($this->loaded === null) {
             $path = $this->directory . '/' . self::FILE;
-            $data = is_file($path) ? include $path : null;
+            $data = is_file($path)
+                ? unserialize(file_get_contents($path), ['allowed_classes' => false, 'max_depth' => 32])
+                : null;
             $this->loaded = is_array($data) ? $data : ['updatedAt' => 0, 'modNames' => [], 'servers' => []];
+            foreach ($this->loaded['servers'] as $slug => $server) {
+                $this->loaded['servers'][$slug]['name'] = Utf8Text::clean((string) ($server['name'] ?? '')) ?: 'Без названия';
+                $this->loaded['servers'][$slug]['short'] = Utf8Text::clean((string) ($server['short'] ?? '')) ?: $this->loaded['servers'][$slug]['name'];
+            }
         }
 
         return $this->loaded;

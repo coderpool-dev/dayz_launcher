@@ -33,7 +33,7 @@ final class ServerNormalizer
         }
 
         [$modIds, $mods] = $this->normalizeDzsaMods($raw['mods'] ?? []);
-        $name = (string) ($raw['name'] ?? 'Unknown');
+        $name = Utf8Text::clean((string) ($raw['name'] ?? 'Unknown')) ?: 'Unknown';
         $map = (string) ($raw['map'] ?? $raw['mission'] ?? self::detectMap($name));
         $mapKey = self::mapKey($map);
         $serverTime = (string) ($raw['time'] ?? '');
@@ -90,7 +90,7 @@ final class ServerNormalizer
 
         $modIds = self::stringList($details['modIds'] ?? []);
         $mods = self::stringList($details['modNames'] ?? []);
-        $name = (string) ($attrs['name'] ?? 'Unknown');
+        $name = Utf8Text::clean((string) ($attrs['name'] ?? 'Unknown')) ?: 'Unknown';
         $map = (string) ($details['map'] ?? self::detectMap($name));
         $time = (string) ($details['time'] ?? '-');
 

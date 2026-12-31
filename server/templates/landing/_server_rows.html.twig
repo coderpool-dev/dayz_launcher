@@ -1,9 +1,10 @@
+{%- from 'landing/_macros.html.twig' import href -%}
 {#- Строки таблицы серверов, собранные на сервере. Разметка как у monitoring.js — стили общие. -#}
 {%- set mode_labels = {pve: 'PvE', pvp: 'PvP', rp: 'RP', deathmatch: 'Deathmatch', survival: 'Survival'} -%}
 {%- for server in servers %}
 <tr>
     <td>
-        <a class="server-name" href="{{ path('monitoring_server', {slug: server.slug}) }}">{{ server.name }}</a>
+        <a class="server-name" href="{{ href('monitoring_server', {slug: server.slug}) }}">{{ server.name }}</a>
         {%- if server.password %}<span class="server-meta">{{ 'С паролем'|trans }}</span>{% endif %}
         {%- if server.modes is not empty or server.hardcore %}
         <div class="server-tags">
@@ -22,6 +23,9 @@
         <span class="server-average">{{ 'Ночью:'|trans }} {{ server.population.nightAverage ?? server.population.night ?? '—' }}</span>
         <span class="server-average">{{ 'Днём:'|trans }} {{ server.population.dayAverage ?? server.population.day ?? '—' }}</span>
     </td>
-    <td><div class="server-address"><code>{{ server.ip }}:{{ server.gamePort }}</code></div></td>
+    <td>
+        <div class="server-address"><code>{{ server.ip }}:{{ server.gamePort }}</code></div>
+        <a class="server-connect" href="{{ href('connect_server', {slug: server.slug}) }}">{{ 'Подключиться'|trans }}</a>
+    </td>
 </tr>
 {%- endfor %}

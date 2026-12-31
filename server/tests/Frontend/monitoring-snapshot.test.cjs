@@ -14,6 +14,7 @@ class Element {
         this.children = children.flatMap(child => child.tag === 'fragment' ? child.children : [child]);
     }
     setAttribute(key, value) { this.attributes[key] = value; }
+    removeAttribute(key) { delete this.attributes[key]; }
     addEventListener() {}
     querySelector() { return new Element(); }
 }
@@ -34,11 +35,13 @@ function monitoring() {
     const root = { querySelector: get, dataset: { api: '/api/monitoring' } };
     let resolve, reject;
     const pending = new Promise((yes, no) => { resolve = yes; reject = no; });
+    const location = new URL('https://prepiskadayz.ru/monitoring');
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../../public/landing/monitoring.js'), 'utf8'), {
-        document: { documentElement: { lang: 'ru' }, querySelector: () => root,
+        document: { documentElement: { lang: 'ru' }, querySelector: selector => selector.startsWith('meta') ? null : root,
+            querySelectorAll: () => [],
             createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment') },
-        window: { monitoringText: text => text, location: { search: '' } },
-        URLSearchParams, Intl, AbortController, fetch: () => pending,
+        window: { monitoringText: text => text, location, history: { replaceState(_state, _title, url) { location.href = url.href; } } },
+        URL, URLSearchParams, Intl, AbortController, fetch: () => pending,
         setTimeout: () => 1, clearTimeout() {}, setInterval() {},
     });
     return { get, savedRow, resolve, reject };

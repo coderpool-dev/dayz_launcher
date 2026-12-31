@@ -19,6 +19,10 @@ services:
         arguments:
             $directory: '%app.data_dir%/servers'
 
+    App\Seo\IndexNowState:
+        arguments:
+            $path: '%app.data_dir%/seo/indexnow-state.json'
+
     App\ServerList\UpstreamSource:
         factory: ['@App\ServerList\UpstreamSourceFactory', 'create']
 

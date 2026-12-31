@@ -168,6 +168,9 @@
             }
         });
         actions.append(code, copy);
+        var connect = textElement('a', t('Подключиться'), 'server-connect');
+        connect.href = '/connect/' + encodeURIComponent(server.ip + '-' + (server.queryPort || server.port));
+        actions.append(connect);
         endpoint.append(actions);
         tr.append(endpoint);
         return tr;

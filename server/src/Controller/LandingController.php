@@ -89,11 +89,19 @@ final class LandingController extends AbstractController
         return $response;
     }
 
+    #[Route('/dayz-mods', name: 'guide_mods', methods: ['GET'])]
+    public function guideMods(): Response
+    {
+        return $this->render('landing/guide_mods.html.twig', [
+            'release' => $this->releases->latestPublished(),
+        ])->setPublic()->setMaxAge(300);
+    }
+
     #[Route('/monitoring', name: 'monitoring', methods: ['GET'])]
     public function monitoring(Request $request): Response
     {
         $servers = $this->seoIndex->servers(static fn () => true);
-        $pageSize = 30;
+        $pageSize = MonitoringPages::PAGE_SIZE;
         $pages = max(1, (int) ceil(count($servers) / $pageSize));
         $page = filter_var($request->query->all()['page'] ?? '1', FILTER_VALIDATE_INT);
         if ($page === false || $page < 1 || $page > $pages) {

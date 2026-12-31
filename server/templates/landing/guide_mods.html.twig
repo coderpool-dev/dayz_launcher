@@ -1,0 +1,74 @@
+{% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
+
+{% set heading = ('Как зайти на сервер DayZ с модами через Steam Workshop'|trans) %}
+{% set summary = ('Как установить моды DayZ для конкретного сервера через PREPISKA, проверить загрузку в Steam и разобраться с несовпадением версий у друзей.'|trans) %}
+{% set intro = ('В PREPISKA выберите сервер и начните подключение. Лаунчер проверит его список модов, подпишется на недостающие в Steam Workshop и дождётся загрузки. Устанавливать моды по одному не нужно.'|trans) %}
+{% set steps = [
+    ('Запустите Steam на компьютере с Windows 10 или 11. Войдите в аккаунт, в библиотеке которого есть установленная DayZ.'|trans),
+    ('В мониторинге откройте сервер с модами. Сверьте название, карту, IP и порт. Если играете вместе, отправьте друзьям ссылку на карточку сервера.'|trans),
+    ('Откройте PREPISKA DayZ Launcher, найдите тот же сервер по названию и подключитесь. У серверов одного проекта могут отличаться карты и наборы модов.'|trans),
+    ('Посмотрите раздел «Загрузки» в Steam. Если загрузка приостановлена, возобновите её. После установки модов лаунчер запустит игру.'|trans)
+] %}
+{% set faq = [
+    [('Почему Steam скачивает моды, хотя я уже играл на этом сервере?'|trans), ('Автор мог обновить мод, а администратор сервера — изменить набор модов. Проверьте, что выбрали тот же IP и порт, и дождитесь завершения обновления в Steam.'|trans)],
+    [('Что делать, если версии модов на клиенте и сервере не совпадают?'|trans), ('Закройте DayZ, проверьте очередь загрузок Steam и повторите подключение через лаунчер. Если Workshop уже обновил мод, а сервер ещё использует старую версию, уточните время обновления у администрации сервера.'|trans)],
+    [('Можно ли зайти на сервер DayZ без модов?'|trans), ('Да. Выберите подборку серверов без модов и проверьте карточку нужного сервера. Для сервера, который требует моды, пропустить их установку нельзя.'|trans)],
+    [('Нужно ли заново загружать все моды после перехода с DZSA?'|trans), ('Оба лаунчера используют Steam Workshop. Если вы вошли в тот же аккаунт Steam и моды уже установлены, PREPISKA проверит их и запросит недостающие. Steam может дополнительно скачать обновления.'|trans)]
+] %}
+
+{% block title %}{{ heading }} | PREPISKA{% endblock %}
+{% block description %}{{ summary }}{% endblock %}
+{% block structured_data %}
+    {% set instructions = [] %}
+    {% for step in steps %}
+        {% set instructions = instructions|merge([{'@type': 'HowToStep', 'text': step, 'url': canonical ~ '#step-' ~ loop.index}]) %}
+    {% endfor %}
+    {% set questions = [] %}
+    {% for item in faq %}
+        {% set questions = questions|merge([{'@type': 'Question', 'name': item[0], 'acceptedAnswer': {'@type': 'Answer', 'text': item[1]}}]) %}
+    {% endfor %}
+    <script type="application/ld+json">{{ {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {'@type': 'BreadcrumbList', 'itemListElement': [
+                {'@type': 'ListItem', 'position': 1, 'name': 'PREPISKA DayZ Launcher', 'item': 'https://prepiskadayz.ru/'},
+                {'@type': 'ListItem', 'position': 2, 'name': heading, 'item': canonical}
+            ]},
+            {'@type': 'HowTo', 'name': heading, 'url': canonical, 'inLanguage': app.request.locale, 'description': intro,
+                'about': {'@id': 'https://prepiskadayz.ru/#launcher'}, 'step': instructions},
+            {'@type': 'FAQPage', 'url': canonical ~ '#faq', 'mainEntity': questions, 'inLanguage': app.request.locale}
+        ]
+    }|json_encode(15)|raw }}</script>
+{% endblock %}
+{% block page_assets %}
+    <link rel="stylesheet" href="{{ asset('landing/monitoring.css') }}">
+{% endblock %}
+{% block content %}
+<article class="monitor guide container">
+    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}">
+        <a href="{{ href('landing') }}">PREPISKA DayZ Launcher</a> <span aria-hidden="true">/</span>
+        <span>{{ ('Моды DayZ'|trans) }}</span>
+    </nav>
+    <h1>{{ heading }}</h1>
+    <p class="guide-lead">{{ intro }}</p>
+    <section>
+        <h2>{{ ('Как подключиться вместе с друзьями'|trans) }}</h2>
+        <ol class="steps">
+            {% for step in steps %}<li id="step-{{ loop.index }}">{{ step }}</li>{% endfor %}
+        </ol>
+        <nav class="monitor-shortcuts">
+            <a href="{{ href('monitoring_mode', {mode: 'modded'}) }}">{{ 'Серверы DayZ с модами'|trans }}</a>
+            <a href="{{ href('monitoring_mode', {mode: 'vanilla'}) }}">{{ 'Серверы DayZ без модов'|trans }}</a>
+        </nav>
+    </section>
+    {% include 'landing/_launcher_offer.html.twig' %}
+    <section class="guide-faq" id="faq">
+        <h2>{{ 'Частые вопросы'|trans }}</h2>
+        {% for item in faq %}
+            <details><summary>{{ item[0] }}</summary><p>{{ item[1] }}</p></details>
+        {% endfor %}
+    </section>
+    <p class="monitor-more"><a href="{{ href('guide_dzsa') }}">{{ 'Инструкция для красного лаунчера DZSA'|trans }}</a></p>
+</article>
+{% endblock %}

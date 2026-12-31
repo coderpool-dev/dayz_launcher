@@ -23,7 +23,7 @@ final class LauncherApiTest extends DatabaseWebTestCase
         self::assertNotNull($install);
         self::assertSame(1, $install->getStartCount());
         self::assertSame('1.1.0', $install->getVersion());
-        self::assertSame('127.0.0.1', $install->getLastIp());
+        self::assertSame('', $install->getLastIp());
         self::assertSame(1, $this->em->getRepository(DailyActivity::class)->count([]), 'Одна запись на установку, IP и день.');
     }
 
@@ -35,7 +35,19 @@ final class LauncherApiTest extends DatabaseWebTestCase
         self::assertCount(1, $events);
         self::assertSame('PODPIVAS #11', $events[0]->getServerName());
         self::assertSame('185.207.214.122:2402', $events[0]->getServerAddress());
+        self::assertSame('', $events[0]->getIp());
         self::assertSame(1, $this->em->find(LauncherInstall::class, self::LAUNCHER_ID)->getPlayCount());
+        self::assertCount(0, $this->em->getRepository(\App\Entity\DayzStartEvent::class)->findAll());
+    }
+
+    public function testDayzStartIsStoredSeparatelyFromPlay(): void
+    {
+        $this->sendEvent(['event' => 'play', 'version' => '1.1.0', 'serverId' => '1', 'serverName' => 'A', 'serverAddress' => '192.0.2.1:2302']);
+        $this->sendEvent(['event' => 'dayz_start', 'version' => '1.1.0', 'serverId' => '1', 'serverName' => 'A', 'serverAddress' => '192.0.2.1:2302', 'eventId' => 'start-1']);
+        $this->sendEvent(['event' => 'dayz_start', 'version' => '1.1.0', 'serverId' => '1', 'serverName' => 'A', 'serverAddress' => '192.0.2.1:2302', 'eventId' => 'start-1']);
+
+        self::assertCount(1, $this->em->getRepository(PlayEvent::class)->findAll());
+        self::assertCount(1, $this->em->getRepository(\App\Entity\DayzStartEvent::class)->findAll());
     }
 
     public function testInvalidEventsAreRejected(): void

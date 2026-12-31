@@ -1,0 +1,27 @@
+{% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
+{%- set address = server.ip ~ ':' ~ server.gamePort -%}
+{%- set launch = 'prepiska://connect?server=' ~ server.slug ~ (token ? '&token=' ~ token : '') -%}
+
+{% block title %}{{ 'Подключиться'|trans }} — {{ server.short }}{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block content %}
+<article class="monitor container server-page">
+    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}">
+        <a href="{{ href('monitoring_server', {slug: server.slug}) }}">{{ server.short }}</a>
+    </nav>
+    <h1>{{ 'Подключиться'|trans }}</h1>
+    <p>{{ server.name }}</p>
+    <p>{{ 'Адрес сервера:'|trans }} <code>{{ address }}</code></p>
+    <p>{{ 'Выбор сервера сохранён. Если лаунчер уже установлен, откройте его. Если нет — скачайте установщик: после установки лаунчер получит этот сервер.'|trans }}</p>
+    <p>
+        <a class="button button-primary" href="{{ launch }}">{{ 'Открыть в лаунчере'|trans }}</a>
+        {% if release %}
+            <a class="button button-outline" href="{{ href('download_latest') }}{{ token ? '?link=' ~ token ~ '&server=' ~ server.slug : '?server=' ~ server.slug }}">{{ 'Скачать лаунчер для Windows'|trans }}</a>
+        {% endif %}
+    </p>
+    {% if not consent %}
+        <p class="server-meta">{{ 'Связь посадки с запуском появится только после согласия на аналитику.'|trans }}</p>
+    {% endif %}
+</article>
+{% endblock %}

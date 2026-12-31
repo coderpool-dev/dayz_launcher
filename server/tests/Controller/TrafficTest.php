@@ -59,7 +59,7 @@ final class TrafficTest extends DatabaseWebTestCase
         self::assertSame('/', $downloads[0]->getLandingPath());
     }
 
-    public function testDashboardShowsSourcesAndAttributesInstallsByIp(): void
+    public function testDashboardShowsSourcesAndLeavesInstallUnknownWithoutLinkToken(): void
     {
         $visit = new TrafficEvent(TrafficEvent::VISIT, 'steam', 'https://steamcommunity.com/', 'steamcommunity.com', '/', null, null, '10.0.0.5', new \DateTimeImmutable('-3 hours'));
         $visit->identify(TrafficEvent::CONFIRMED, str_repeat('a', 32), null, self::BROWSER);
@@ -78,8 +78,7 @@ final class TrafficTest extends DatabaseWebTestCase
         self::assertResponseIsSuccessful();
 
         $row = $crawler->filter('#traffic table tr')->reduce(static fn ($tr) => str_contains($tr->text(), 'Steam'))->first();
-        self::assertSame(['Steam', '1 / 1', '1', '1'], array_slice($row->filter('td')->each(static fn ($td) => trim($td->text())), 0, 4));
-        self::assertSame('100%', trim($row->filter('td')->last()->text()));
+        self::assertSame(['Steam', '1 / 1', '1', '0'], array_slice($row->filter('td')->each(static fn ($td) => trim($td->text())), 0, 4));
     }
 
     private function publishRelease(): void

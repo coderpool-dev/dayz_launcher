@@ -30,7 +30,7 @@ final class LauncherInstallCrudController extends AbstractCrudController
             ->setEntityLabelInSingular('установка')
             ->setEntityLabelInPlural('Установки лаунчера')
             ->setDefaultSort(['lastSeenAt' => 'DESC'])
-            ->setSearchFields(['launcherId', 'lastIp', 'version'])
+            ->setSearchFields(['launcherId', 'version'])
             ->setHelp('index', sprintf('Онлайн — лаунчер присылал сигнал за последние %d минут.', StatsQuery::ONLINE_WINDOW_MINUTES));
     }
 
@@ -43,8 +43,7 @@ final class LauncherInstallCrudController extends AbstractCrudController
     {
         return $filters
             ->add(DateTimeFilter::new('lastSeenAt', 'Последняя активность'))
-            ->add(TextFilter::new('version', 'Версия'))
-            ->add(TextFilter::new('lastIp', 'IP'));
+            ->add(TextFilter::new('version', 'Версия'));
     }
 
     public function configureFields(string $pageName): iterable
@@ -52,7 +51,6 @@ final class LauncherInstallCrudController extends AbstractCrudController
         yield BooleanField::new('online', 'Онлайн')
             ->renderAsSwitch(false);
         yield DateTimeField::new('lastSeenAt', 'Последняя активность');
-        yield TextField::new('lastIp', 'IP')->setMaxLength(45);
         yield TextField::new('version', 'Версия');
         yield IntegerField::new('startCount', 'Запусков');
         yield IntegerField::new('playCount', 'Нажатий «Играть»');
