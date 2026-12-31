@@ -70,7 +70,7 @@
             <p>{{ 'Модов нет: можно подключиться из самой игры через «Прямое подключение» или найти сервер в лаунчере PREPISKA.'|trans }}</p>
         {% endif %}
         {% if live and server.modCount %}<p><a href="{{ href('guide_mods') }}">{{ 'Как установить моды для сервера'|trans }}</a></p>{% endif %}
-        {% if live %}<a class="button button-primary" href="{{ href('connect_server', {slug: server.slug}) }}">{{ 'Подключиться'|trans }}</a>{% endif %}
+        <a class="button button-primary" href="{{ href('connect_server', {slug: server.slug}) }}">{{ 'Подключиться'|trans }}</a>
         {% if release %}<a class="button button-outline" href="{{ href('download_latest') }}">{{ 'Скачать лаунчер для Windows'|trans }}</a>{% endif %}
     </section>
 
