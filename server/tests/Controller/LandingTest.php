@@ -93,4 +93,21 @@ final class LandingTest extends DatabaseWebTestCase
         self::assertSelectorTextContains('.live-stats', 'играет 21 человек');
         self::assertSelectorNotExists('.top');
     }
+
+    public function testHomepageExposesSquareFaviconAndAppleTouchIcon(): void
+    {
+        $this->client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('link[rel="icon"][href="/favicon.ico"][type="image/x-icon"]');
+        self::assertSelectorExists('link[rel="icon"][href="/favicon.png"][type="image/png"][sizes="120x120"]');
+        self::assertSelectorExists('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"][sizes="180x180"]');
+
+        $public = dirname(__DIR__, 2).'/public';
+        self::assertFileExists($public.'/favicon.ico');
+        self::assertFileExists($public.'/favicon.png');
+        self::assertFileExists($public.'/apple-touch-icon.png');
+        self::assertSame([120, 120], array_slice(getimagesize($public.'/favicon.png'), 0, 2));
+        self::assertSame([180, 180], array_slice(getimagesize($public.'/apple-touch-icon.png'), 0, 2));
+    }
 }

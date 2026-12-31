@@ -75,7 +75,10 @@
         }|json_encode(15)|raw }}</script>
     {% endblock %}
     <meta name="theme-color" content="#141414">
-    <link rel="icon" href="{{ asset('favicon.ico') }}">
+    {# Без asset(): робот Яндекса берёт иконку по прямому адресу без редиректа и без версии в query. #}
+    <link rel="icon" href="{{ base }}/favicon.ico" type="image/x-icon" sizes="any">
+    <link rel="icon" href="{{ base }}/favicon.png" type="image/png" sizes="120x120">
+    <link rel="apple-touch-icon" href="{{ base }}/apple-touch-icon.png" sizes="180x180">
     {# Без asset(): стили берут шрифты по адресу без версии, и предзагрузка должна совпасть с ним. #}
     <link rel="preload" href="{{ base }}/landing/fonts/oswald-{{ app.request.locale == 'en' ? 'latin' : 'cyrillic' }}.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ base }}/landing/fonts/inter-{{ app.request.locale == 'en' ? 'latin' : 'cyrillic' }}.woff2" as="font" type="font/woff2" crossorigin>
