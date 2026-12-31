@@ -43,4 +43,20 @@ final class SeoUrls
 
         return $list;
     }
+
+    /**
+     * Языковые адреса той же страницы: русский, английский и вариант без выбора языка.
+     *
+     * @return array{ru: string, en: string, x-default: string}
+     */
+    public static function languageAlternates(string $loc): array
+    {
+        $separator = str_contains($loc, '?') ? '&' : '?';
+
+        return [
+            'ru' => $loc . $separator . 'lang=ru',
+            'en' => $loc . $separator . 'lang=en',
+            'x-default' => $loc,
+        ];
+    }
 }

@@ -22,6 +22,21 @@ final class SeoTest extends DatabaseWebTestCase
         self::assertArrayNotHasKey('aggregateRating', $app);
         self::assertArrayNotHasKey('downloadUrl', $app);
         self::assertArrayNotHasKey('softwareVersion', $app);
+        self::assertContains('DayZ Launcher', $app['alternateName']);
+        self::assertContains('дейз лаунчер', $app['alternateName']);
+        $faq = $schema['@graph'][2];
+        self::assertSame('FAQPage', $faq['@type']);
+        self::assertSame($crawler->filter('#faq summary')->count(), count($faq['mainEntity']));
+        self::assertSame('Что такое DayZ Launcher PREPISKA (дейз лаунчер)?', $faq['mainEntity'][0]['name']);
+        self::assertSame('Где скачать DayZ Launcher PREPISKA?', $faq['mainEntity'][1]['name']);
+        self::assertStringContainsString('https://prepiskadayz.ru/download', $faq['mainEntity'][1]['acceptedAnswer']['text']);
+        foreach ($faq['mainEntity'] as $i => $question) {
+            self::assertSame($crawler->filter('#faq summary')->eq($i)->text(), $question['name']);
+            self::assertSame($crawler->filter('#faq details p')->eq($i)->text(), $question['acceptedAnswer']['text']);
+        }
+        self::assertSelectorExists('meta[property="og:locale"][content="ru_RU"]');
+        self::assertSelectorExists('meta[property="og:locale:alternate"][content="en_US"]');
+        self::assertSelectorExists('link[rel="alternate"][hreflang="en"][href="https://prepiskadayz.ru/?lang=en"]');
     }
 
     public function testApplicationDataUsesTheActualPublishedRelease(): void
@@ -159,18 +174,55 @@ final class SeoTest extends DatabaseWebTestCase
         self::assertResponseHeaderSame('content-type', 'text/plain; charset=UTF-8');
         self::assertStringContainsString('Sitemap: https://prepiskadayz.ru/sitemap.xml', $this->client->getResponse()->getContent());
         self::assertStringContainsString('Disallow: /admin', $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Allow: /', $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('Disallow: /llms.txt', $this->client->getResponse()->getContent());
         $this->client->request('GET', '/sitemap.xml');
         self::assertResponseIsSuccessful();
         $xml = simplexml_load_string($this->client->getResponse()->getContent());
         self::assertNotFalse($xml);
         $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $xml->registerXPathNamespace('xhtml', 'http://www.w3.org/1999/xhtml');
         $locations = array_map('strval', $xml->xpath('//s:loc'));
         self::assertSame(['https://prepiskadayz.ru/', 'https://prepiskadayz.ru/monitoring'], array_slice($locations, 0, 2));
+        $homeAlternates = array_map('strval', $xml->xpath('//s:url[s:loc="https://prepiskadayz.ru/"]/xhtml:link/@href'));
+        self::assertContains('https://prepiskadayz.ru/?lang=ru', $homeAlternates);
+        self::assertContains('https://prepiskadayz.ru/?lang=en', $homeAlternates);
+        self::assertContains('https://prepiskadayz.ru/', $homeAlternates);
         foreach ($locations as $location) {
             self::assertStringStartsWith('https://prepiskadayz.ru/', $location);
             self::assertStringNotContainsString('/admin', $location);
             self::assertStringNotContainsString('/api/', $location);
         }
+        $this->client->request('GET', '/llms.txt');
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('content-type', 'text/plain; charset=UTF-8');
+        $llms = $this->client->getResponse()->getContent();
+        self::assertStringContainsString('PREPISKA DayZ Launcher', $llms);
+        self::assertStringContainsString('https://prepiskadayz.ru/', $llms);
+        self::assertStringContainsString('https://prepiskadayz.ru/download', $llms);
+        self::assertStringContainsString('https://prepiskadayz.ru/?lang=en', $llms);
+        self::assertStringContainsString('дейз лаунчер', $llms);
+        self::assertStringContainsString('not an official Bohemia Interactive product', $llms);
+        self::assertMatchesRegularExpression('/Do not treat this file as a guarantee of search ranking/i', $llms);
+    }
+
+    public function testEnglishHomepageAnswersWhatTheLauncherIsAndWhereToDownloadIt(): void
+    {
+        $crawler = $this->client->request('GET', '/?lang=en');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#faq', 'What is the PREPISKA DayZ launcher?');
+        self::assertSelectorTextContains('#faq', 'Where can I download the PREPISKA DayZ launcher?');
+        self::assertSelectorTextContains('#faq', 'https://prepiskadayz.ru/download');
+        $schema = json_decode($crawler->filter('script[type="application/ld+json"]')->text(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('FAQPage', $schema['@graph'][2]['@type']);
+        self::assertSame('en', $schema['@graph'][2]['inLanguage']);
+        foreach ($schema['@graph'][2]['mainEntity'] as $i => $question) {
+            self::assertSame($crawler->filter('#faq summary')->eq($i)->text(), $question['name']);
+            self::assertSame($crawler->filter('#faq details p')->eq($i)->text(), $question['acceptedAnswer']['text']);
+        }
+        self::assertSelectorExists('a[href="/dzsa-launcher-ne-rabotaet"]');
+        self::assertSelectorExists('link[rel="canonical"][href="https://prepiskadayz.ru/?lang=en"]');
+        self::assertSelectorExists('html[lang="en"]');
     }
 
     public function testRedLauncherGuideSeparatesDzsaFromPrepiskaAndExposesItsCanonical(): void
