@@ -17,24 +17,33 @@ final class PublicLocaleTest extends DatabaseWebTestCase
         self::assertSelectorTextContains('#download', 'Бесплатный дейз лаунчер');
 
         $this->client->request('GET', '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'de-DE,de;q=0.9']);
+        self::assertSelectorExists('html[lang="ru"]');
+        self::assertResponseHeaderSame('Content-Language', 'ru');
+        self::assertSelectorExists('link[rel="canonical"][href="https://prepiskadayz.ru/"]');
+        self::assertSelectorExists('link[rel="alternate"][hreflang="ru"][href="https://prepiskadayz.ru/"]');
+
+        $this->client->request('GET', '/?lang=en', server: ['HTTP_ACCEPT_LANGUAGE' => 'ru-RU']);
         self::assertSelectorExists('html[lang="en"]');
         self::assertResponseHeaderSame('Content-Language', 'en');
         self::assertSelectorTextContains('.hero .lead', 'A free DayZ launcher');
         self::assertSelectorTextContains('#download', 'A free DayZ launcher');
         self::assertSelectorExists('link[rel="canonical"][href$="?lang=en"]');
-        self::assertContains('Accept-Language', $this->client->getResponse()->getVary());
-        self::assertContains('Cookie', $this->client->getResponse()->getVary());
+        self::assertSelectorExists('.language-switch a[href="/?lang=en"]');
+        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('private'));
+        self::assertSame('en', $this->client->getCookieJar()->get('site_language')->getValue());
+
+        $this->client->request('GET', '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US']);
+        self::assertSelectorExists('html[lang="ru"]');
 
         $this->client->request('GET', '/monitoring?q=Namalsk&lang=ru', server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US']);
         self::assertSelectorExists('html[lang="ru"]');
         self::assertSelectorExists('.language-switch a[href="/monitoring?q=Namalsk&lang=en"]');
-        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('private'));
-        self::assertSame('ru', $this->client->getCookieJar()->get('site_language')->getValue());
 
         $this->client->request('GET', '/dayz-qe', server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US']);
         self::assertSelectorExists('html[lang="ru"]');
         $this->client->request('GET', '/dayz-qe?lang=en', server: ['HTTP_ACCEPT_LANGUAGE' => 'ru']);
         self::assertSelectorExists('html[lang="en"]');
+        self::assertSelectorExists('.topnav a[href="/monitoring?lang=en"]');
         self::assertSame('en', $this->client->getCookieJar()->get('site_language')->getValue());
     }
 
@@ -46,7 +55,8 @@ final class PublicLocaleTest extends DatabaseWebTestCase
         ], [], [], time(), 'refreshed'));
 
         foreach (['/', '/monitoring', '/dayz-qe', '/dzsa-launcher-ne-rabotaet', '/dzsa-launcher', '/krasnyy-launcher-dayz', '/monitoring/map/namalsk', '/monitoring/pve', '/monitoring/server/192.0.2.1-2302', '/monitoring/server/192.0.2.2-2302'] as $url) {
-            $crawler = $this->client->request('GET', $url, server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9']);
+            $separator = str_contains($url, '?') ? '&' : '?';
+            $crawler = $this->client->request('GET', $url . $separator . 'lang=en', server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9']);
             self::assertResponseStatusCodeSame(str_contains($url, '192.0.2.2') ? 404 : 200);
             self::assertSelectorExists('html[lang="en"]');
             self::assertDoesNotMatchRegularExpression('/[а-яё]/ui', str_replace('Мир PvE', '', $crawler->filter('body')->text()), $url);
@@ -56,9 +66,10 @@ final class PublicLocaleTest extends DatabaseWebTestCase
                 json_decode($schema->textContent, true, flags: JSON_THROW_ON_ERROR);
             }
         }
-        $this->client->request('GET', '/monitoring', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $this->client->request('GET', '/monitoring?lang=en', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertSelectorTextContains('[data-servers]', 'Мир PvE');
         self::assertSelectorExists('script[src*="monitoring-i18n.js"]');
+        self::assertSelectorExists('[data-monitor][data-api="/api/monitoring"]');
     }
 
     public function testInvalidLanguageAndMissingHeaderUseSafeDefaults(): void
@@ -67,6 +78,8 @@ final class PublicLocaleTest extends DatabaseWebTestCase
         self::assertSelectorExists('html[lang="ru"]');
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', '');
         $this->client->request('GET', '/?lang=invalid');
+        self::assertSelectorExists('html[lang="ru"]');
+        $this->client->request('GET', '/', server: ['HTTP_COOKIE' => 'site_language=en', 'HTTP_ACCEPT_LANGUAGE' => 'en']);
         self::assertSelectorExists('html[lang="ru"]');
     }
 

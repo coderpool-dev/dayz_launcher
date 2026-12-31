@@ -23,15 +23,13 @@ final class PublicLocaleSubscriber implements EventSubscriberInterface
 
         $request = $event->getRequest();
         $route = (string) $request->attributes->get('_route');
-        if ($route !== 'landing' && $route !== 'support' && !str_starts_with($route, 'monitoring') && !str_starts_with($route, 'guide_')) {
+        if ($route !== 'landing' && $route !== 'support' && $route !== 'download_latest' && !str_starts_with($route, 'monitoring') && !str_starts_with($route, 'guide_')) {
             return;
         }
 
         $explicit = $request->query->all()['lang'] ?? null;
-        $saved = $request->cookies->get('site_language');
-        $locale = in_array($explicit, ['ru', 'en'], true) ? $explicit
-            : (in_array($saved, ['ru', 'en'], true) ? $saved
-                : (trim($request->headers->get('Accept-Language', '')) !== '' ? $request->getPreferredLanguage(['en', 'ru']) : 'ru'));
+        // Адрес без явного ?lang= всегда русский: это канонический и x-default вариант.
+        $locale = in_array($explicit, ['ru', 'en'], true) ? $explicit : 'ru';
 
         $request->setLocale($locale);
         $request->attributes->set('_public_locale', true);
@@ -47,12 +45,9 @@ final class PublicLocaleSubscriber implements EventSubscriberInterface
 
         $response = $event->getResponse();
         $response->headers->set('Content-Language', $request->getLocale());
-        $response->setVary(['Accept-Language', 'Cookie'], false);
         if ($request->attributes->get('_save_language')) {
             $response->headers->setCookie(Cookie::create('site_language', $request->getLocale(), new \DateTimeImmutable('+180 days'))
                 ->withSecure($request->isSecure())->withHttpOnly(true)->withSameSite('lax'));
-        }
-        if ($request->attributes->get('_save_language') || $request->cookies->has('site_language')) {
             $response->setPrivate();
         }
     }

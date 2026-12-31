@@ -72,6 +72,15 @@ final class LauncherApiTest extends DatabaseWebTestCase
         $this->client->request('GET', '/download');
         self::assertResponseRedirects('/download/1.2.0');
 
+        $crawler = $this->client->request('GET', '/download', server: ['HTTP_ACCEPT' => 'text/html']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Скачать PREPISKA DayZ Launcher');
+        self::assertSelectorExists('a[href="/download/1.2.0"]');
+        self::assertSelectorTextContains('.checksum', hash('sha256', 'installer 1.2.0'));
+        $schema = json_decode($crawler->filter('script[type="application/ld+json"]')->text(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('SoftwareApplication', $schema['@graph'][1]['@type']);
+        self::assertStringNotContainsString('FAQPage', $this->client->getResponse()->getContent());
+
         $this->client->request('GET', '/download/1.2.0');
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('X-Content-SHA256', hash('sha256', 'installer 1.2.0'));

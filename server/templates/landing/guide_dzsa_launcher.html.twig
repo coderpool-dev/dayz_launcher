@@ -1,4 +1,5 @@
 {% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
 
 {#- Под запросы «dzsa launcher», «dzsa launcher скачать»: что это за программа и где её брать.
     Сравнение с PREPISKA — на /krasnyy-launcher-dayz, ошибки — на /dzsa-launcher-ne-rabotaet; здесь только ссылки на них. -#}
@@ -32,7 +33,7 @@
 
 {% block content %}
 <article class="monitor guide container">
-    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ path('landing') }}">{{ 'Лаунчер'|trans }}</a> <span aria-hidden="true">/</span> <span>DZSA Launcher</span></nav>
+    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ href('landing') }}">{{ 'Лаунчер'|trans }}</a> <span aria-hidden="true">/</span> <span>DZSA Launcher</span></nav>
     <h1>{{ 'DZSA Launcher: что это и как скачать'|trans }}</h1>
     <p class="guide-lead">{{ 'DZSA Launcher (DayZ SA Launcher, «красный лаунчер») — бесплатная программа для Windows. Она показывает сервера DayZ из сообщества, сама подписывается на нужные моды Steam Workshop и запускает игру с ними.'|trans }}</p>
 
@@ -65,12 +66,12 @@
 
     <section>
         <h2>{{ 'Если DZSA Launcher не работает'|trans }}</h2>
-        <p>{{ 'Лаунчер не запускается, пишет «DayZ is already running» или не скачивает моды — разобрали частые ошибки и что с ними делать в'|trans }} <a href="{{ path('guide_dzsa') }}">{{ 'инструкции для DZSA Launcher'|trans }}</a>.</p>
+        <p>{{ 'Лаунчер не запускается, пишет «DayZ is already running» или не скачивает моды — разобрали частые ошибки и что с ними делать в'|trans }} <a href="{{ href('guide_dzsa') }}">{{ 'инструкции для DZSA Launcher'|trans }}</a>.</p>
     </section>
 
     <section>
         <h2>{{ 'DZSA Launcher и PREPISKA'|trans }}</h2>
-        <p>{{ 'PREPISKA — другой бесплатный лаунчер с тем же каталогом серверов DZSA. Список приходит с prepiskadayz.ru, пустые сервера и «зеркала» скрыты, поиск понимает опечатки. Оба лаунчера можно держать установленными.'|trans }} <a href="{{ path('guide_red_launcher') }}">{{ 'Сравнение с красным лаунчером'|trans }} →</a></p>
+        <p>{{ 'PREPISKA — другой бесплатный лаунчер с тем же каталогом серверов DZSA. Список приходит с prepiskadayz.ru, пустые сервера и «зеркала» скрыты, поиск понимает опечатки. Оба лаунчера можно держать установленными.'|trans }} <a href="{{ href('guide_red_launcher') }}">{{ 'Сравнение с красным лаунчером'|trans }} →</a></p>
     </section>
 
     <section class="guide-faq">
@@ -83,6 +84,6 @@
         {% endfor %}
     </section>
 
-    <p class="monitor-more">{{ 'Серверы без установки лаунчера — в'|trans }} <a href="{{ path('monitoring') }}">{{ 'мониторинге серверов DayZ'|trans }}</a>.</p>
+    <p class="monitor-more">{{ 'Серверы без установки лаунчера — в'|trans }} <a href="{{ href('monitoring') }}">{{ 'мониторинге серверов DayZ'|trans }}</a>.</p>
 </article>
 {% endblock %}

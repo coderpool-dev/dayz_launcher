@@ -1,3 +1,8 @@
+{#- Внутренняя ссылка сохраняет явный английский язык, чтобы переключатель не сбрасывался. -#}
+{%- macro href(route, params = {}) -%}
+    {%- set params = app.request.locale == 'en' ? params|merge({lang: 'en'}) : params -%}
+    {{- path(route, params) -}}
+{%- endmacro -%}
 {#- Число с пробелами между разрядами, которое не разрывается переносом строки. -#}
 {%- macro num(n) -%}<span class="num">{{ n|number_format(0, ',', ' ') }}</span>{%- endmacro -%}
 {#- Русское множественное число: plural(5, 'сервер', 'сервера', 'серверов') → «серверов». -#}

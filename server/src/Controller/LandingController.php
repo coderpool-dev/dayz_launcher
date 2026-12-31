@@ -93,7 +93,7 @@ final class LandingController extends AbstractController
     public function monitoring(Request $request): Response
     {
         $servers = $this->seoIndex->servers(static fn () => true);
-        $pageSize = 30;
+        $pageSize = MonitoringPages::PAGE_SIZE;
         $pages = max(1, (int) ceil(count($servers) / $pageSize));
         $page = filter_var($request->query->all()['page'] ?? '1', FILTER_VALIDATE_INT);
         if ($page === false || $page < 1 || $page > $pages) {

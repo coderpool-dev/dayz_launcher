@@ -40,6 +40,12 @@ final class SeoUrls
                 $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring_server', ['slug' => $server['slug']]), 'lastmod' => $updatedAt];
             }
         }
+        $listed = count($this->index->servers(static fn () => true));
+        $pages = max(1, (int) ceil($listed / MonitoringPages::PAGE_SIZE));
+        for ($page = 2; $page <= $pages; $page++) {
+            $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring', ['page' => $page]), 'lastmod' => $updatedAt];
+        }
+        $list[] = ['loc' => self::HOST . $this->urls->generate('download_latest'), 'lastmod' => null];
 
         return $list;
     }
@@ -54,7 +60,7 @@ final class SeoUrls
         $separator = str_contains($loc, '?') ? '&' : '?';
 
         return [
-            'ru' => $loc . $separator . 'lang=ru',
+            'ru' => $loc,
             'en' => $loc . $separator . 'lang=en',
             'x-default' => $loc,
         ];

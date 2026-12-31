@@ -1,10 +1,11 @@
+{%- from 'landing/_macros.html.twig' import href -%}
 {#- Ссылки на подборки: по ним робот находит страницы карт и режимов, а человек — быстрый фильтр. -#}
 <nav class="monitor-links" aria-label="{{ 'Подборки серверов'|trans }}">
     <div>
         <h2 id="server-maps">{{ 'Карты'|trans }}</h2>
         <ul>
             {%- for map in maps %}
-            <li><a href="{{ path('monitoring_map', {map: map.slug}) }}"{% if kind|default('') == 'map' and key|default('') == map.name %} aria-current="page"{% endif %}>{{ map.name }}</a> <span>{{ map.servers }}</span></li>
+            <li><a href="{{ href('monitoring_map', {map: map.slug}) }}"{% if kind|default('') == 'map' and key|default('') == map.name %} aria-current="page"{% endif %}>{{ map.name }}</a> <span>{{ map.servers }}</span></li>
             {%- endfor %}
         </ul>
     </div>
@@ -12,7 +13,7 @@
         <h2>{{ 'Режимы и моды'|trans }}</h2>
         <ul>
             {%- for slug, mode in modes %}
-            <li><a href="{{ path('monitoring_mode', {mode: slug}) }}"{% if kind|default('') == 'mode' and key|default('') == slug %} aria-current="page"{% endif %}>{{ mode.chip|trans }}</a></li>
+            <li><a href="{{ href('monitoring_mode', {mode: slug}) }}"{% if kind|default('') == 'mode' and key|default('') == slug %} aria-current="page"{% endif %}>{{ mode.chip|trans }}</a></li>
             {%- endfor %}
         </ul>
     </div>

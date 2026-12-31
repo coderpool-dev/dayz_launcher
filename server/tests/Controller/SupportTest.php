@@ -13,6 +13,11 @@ final class SupportTest extends DatabaseWebTestCase
     {
         $this->client->request('GET', '/support');
         self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, follow');
+        self::assertSelectorExists('meta[name="robots"][content="noindex, follow"]');
+        self::assertStringNotContainsString('FAQPage', $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('SoftwareApplication', $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('"WebSite"', $this->client->getResponse()->getContent());
 
         $this->client->request('POST', '/support', [
             'name' => 'Вася', 'contact' => '@vasya', 'version' => '1.2.6', 'message' => 'Лаунчер не открывается после установки',

@@ -37,7 +37,7 @@ final class SupportController extends AbstractController
 
             if ($honeypot !== '') {
                 // Бот: делаем вид, что всё хорошо, и ничего не сохраняем.
-                return $this->redirectToRoute('support', ['sent' => 1]);
+                return $this->redirectToRoute('support', $this->supportRedirectParams($request));
             }
             if (!$limit->isAccepted()) {
                 $error = 'Слишком много обращений. Попробуйте позже.';
@@ -61,7 +61,7 @@ final class SupportController extends AbstractController
                 ));
                 $this->em->flush();
 
-                return $this->redirectToRoute('support', ['sent' => 1]);
+                return $this->redirectToRoute('support', $this->supportRedirectParams($request));
             }
         }
 
@@ -72,8 +72,20 @@ final class SupportController extends AbstractController
             'sent' => $sent,
         ]);
         $response->setPrivate();
-        $response->headers->set('X-Robots-Tag', 'noindex');
+        $response->headers->set('X-Robots-Tag', 'noindex, follow');
 
         return $response;
+    }
+
+    /** @return array{sent: int, lang?: string} */
+    private function supportRedirectParams(Request $request): array
+    {
+        $params = ['sent' => 1];
+        $lang = $request->query->all()['lang'] ?? null;
+        if (in_array($lang, ['ru', 'en'], true)) {
+            $params['lang'] = $lang;
+        }
+
+        return $params;
     }
 }

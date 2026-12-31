@@ -188,12 +188,20 @@ final class MonitoringPagesTest extends DatabaseWebTestCase
 
         $this->client->request('GET', '/monitoring?page=3&lang=en');
         self::assertSelectorExists('link[rel="canonical"][href="https://prepiskadayz.ru/monitoring?page=3&lang=en"]');
-        self::assertSelectorExists('link[hreflang="ru"][href="https://prepiskadayz.ru/monitoring?page=3&lang=ru"]');
+        self::assertSelectorExists('link[hreflang="ru"][href="https://prepiskadayz.ru/monitoring?page=3"]');
         self::assertSelectorExists('[data-next][aria-disabled="true"]:not([href])');
         foreach (['4', '0', '-1', 'invalid', '1&page[]=2'] as $page) {
             $this->client->request('GET', '/monitoring?page=' . $page);
             self::assertResponseStatusCodeSame(404);
         }
+
+        $this->client->request('GET', '/sitemap.xml');
+        $xml = simplexml_load_string($this->client->getResponse()->getContent());
+        $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $locations = array_map('strval', $xml->xpath('//s:loc'));
+        self::assertContains('https://prepiskadayz.ru/monitoring?page=2', $locations);
+        self::assertContains('https://prepiskadayz.ru/monitoring?page=3', $locations);
+        self::assertNotContains('https://prepiskadayz.ru/monitoring?page=4', $locations);
     }
 
     public function testSitemapListsCollectionsAndLiveServersOnly(): void

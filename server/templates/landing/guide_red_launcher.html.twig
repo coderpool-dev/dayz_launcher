@@ -1,4 +1,5 @@
 {% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
 
 {% block title %}{{ 'Красный лаунчер DayZ (DZSA Launcher) — альтернатива без VPN'|trans }}{% endblock %}
 {% block description %}{{ 'Красный лаунчер DayZ (DZSA Launcher) не работает в России? PREPISKA — бесплатная альтернатива: те же сервера DZSA, моды через Steam Workshop, без VPN.'|trans }}{% endblock %}
@@ -95,7 +96,7 @@
             <p class="versus-eyebrow">{{ 'Ещё одна возможность'|trans }}</p>
             <h2>{{ 'Бег в наклоне на Q/E'|trans }}</h2>
             <p>{{ 'Включите настройку в PREPISKA: лаунчер назначит наклоны геймпада на Q и E в пресете DayZ. Можно бежать, не выходя из наклона.'|trans }}</p>
-            <a href="{{ path('guide_qe') }}">{{ 'Как работает бег в наклоне'|trans }} →</a>
+            <a href="{{ href('guide_qe') }}">{{ 'Как работает бег в наклоне'|trans }} →</a>
         </div>
         <a class="shot-link" href="{{ asset('landing/img/settings.jpg') }}"><img class="shot" src="{{ asset('landing/img/settings.jpg') }}" width="1280" height="720" loading="lazy" alt="{{ 'Настройки лаунчера: включён бег в наклоне на Q/E'|trans }}"></a>
     </section>
@@ -121,6 +122,6 @@
         <div><p class="versus-eyebrow">PREPISKA DAYZ LAUNCHER</p><h2>{{ 'Играйте без VPN.'|trans }}</h2><p>{{ 'Ваши серверы DayZ — в лаунчере, который работает в России.'|trans }}</p></div>
         {% include 'landing/_comparison_download.html.twig' %}
     </section>
-    <p class="container versus-disclosure">{{ 'PREPISKA — независимый проект, не связан с DZSA. Лаунчер не заменяет DayZ и не исправляет недоступность Steam Workshop или игрового сервера.'|trans }} <a href="{{ path('guide_dzsa') }}">{{ 'Помощь с подключением'|trans }} →</a> <a href="{{ path('guide_dzsa_launcher') }}">{{ 'Что такое DZSA Launcher'|trans }} →</a></p>
+    <p class="container versus-disclosure">{{ 'PREPISKA — независимый проект, не связан с DZSA. Лаунчер не заменяет DayZ и не исправляет недоступность Steam Workshop или игрового сервера.'|trans }} <a href="{{ href('guide_dzsa') }}">{{ 'Помощь с подключением'|trans }} →</a> <a href="{{ href('guide_dzsa_launcher') }}">{{ 'Что такое DZSA Launcher'|trans }} →</a></p>
 </article>
 {% endblock %}

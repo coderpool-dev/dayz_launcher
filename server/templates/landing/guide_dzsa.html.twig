@@ -1,4 +1,5 @@
 {% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
 
 {% block title %}{{ 'Не работает красный лаунчер DayZ (DZSA) — что делать'|trans }}{% endblock %}
 {% block description %}{{ 'Не работает красный лаунчер DayZ? Проверьте Steam, моды и подключение к серверу. Инструкция для DZSA Launcher и альтернативный дейз лаунчер PREPISKA.'|trans }}{% endblock %}
@@ -30,12 +31,12 @@
 
 {% block content %}
 <article class="monitor guide container">
-    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ path('landing') }}">{{ 'Лаунчер'|trans }}</a> <span aria-hidden="true">/</span> <span>DZSA</span></nav>
+    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ href('landing') }}">{{ 'Лаунчер'|trans }}</a> <span aria-hidden="true">/</span> <span>DZSA</span></nav>
     <h1>{{ 'Не работает красный лаунчер DayZ (DZSA Launcher) — что делать'|trans }}</h1>
     <p class="guide-lead">{{ 'Если под «красным лаунчером» вы имеете в виду DZSA Launcher и он не работает, сначала определите проблему: не запускается программа, пустой список серверов или ошибка модов при входе.'|trans }}</p>
 
     {% include 'landing/_launcher_offer.html.twig' %}
-    <p class="guide-related"><a href="{{ path('guide_red_launcher') }}">{{ 'Что такое красный лаунчер и чем отличается PREPISKA'|trans }} →</a> <a href="{{ path('guide_dzsa_launcher') }}">{{ 'Что такое DZSA Launcher и где его скачать'|trans }} →</a></p>
+    <p class="guide-related"><a href="{{ href('guide_red_launcher') }}">{{ 'Что такое красный лаунчер и чем отличается PREPISKA'|trans }} →</a> <a href="{{ href('guide_dzsa_launcher') }}">{{ 'Что такое DZSA Launcher и где его скачать'|trans }} →</a></p>
 
     <section>
         <h2>{{ 'DZSA Launcher не работает: с чего начать'|trans }}</h2>
@@ -70,14 +71,14 @@
             <li>{{ 'Список серверов приходит с prepiskadayz.ru, а не с dayzsalauncher.com.'|trans }}</li>
             <li>{{ 'Сначала серверы по онлайну. Спонсоры стоят сверху с пометкой «Реклама», платные места DZSA не учитываются.'|trans }}</li>
             <li>{{ 'Пустые серверы и «зеркала» скрыты, поиск по названию понимает опечатки.'|trans }}</li>
-            <li>{{ 'Можно включить'|trans }} <a href="{{ path('guide_qe') }}">{{ 'бег в наклоне на Q/E'|trans }}</a>.</li>
+            <li>{{ 'Можно включить'|trans }} <a href="{{ href('guide_qe') }}">{{ 'бег в наклоне на Q/E'|trans }}</a>.</li>
         </ul>
     </section>
 
     <section>
         <h2>{{ 'Как начать'|trans }}</h2>
         <ol class="steps">
-            <li>{% if release %}<a href="{{ path('download_latest') }}">{{ 'Скачайте'|trans }}</a>{% else %}{{ 'Скачайте'|trans }}{% endif %} {{ 'и установите лаунчер. Права администратора не нужны.'|trans }}</li>
+            <li>{% if release %}<a href="{{ href('download_latest') }}">{{ 'Скачайте'|trans }}</a>{% else %}{{ 'Скачайте'|trans }}{% endif %} {{ 'и установите лаунчер. Права администратора не нужны.'|trans }}</li>
             <li>{{ 'Запустите Steam: через него лаунчер берёт ник и скачивает моды.'|trans }}</li>
             <li>{{ 'Найдите сервер по названию или карте и нажмите «Играть».'|trans }}</li>
         </ol>
@@ -96,10 +97,10 @@
     {% if release %}
     <aside class="monitor-cta">
         <p>{{ 'PREPISKA — бесплатный лаунчер DayZ: весь каталог серверов DZSA, загрузка модов из Steam Workshop и подключение в один клик.'|trans }}</p>
-        <a class="button button-primary" href="{{ path('download_latest') }}">{{ 'Скачать лаунчер для Windows'|trans }}</a>
+        <a class="button button-primary" href="{{ href('download_latest') }}">{{ 'Скачать лаунчер для Windows'|trans }}</a>
     </aside>
     {% endif %}
     {% include 'landing/_sonetcord.html.twig' with {medium: 'guide_dzsa', variant: 'card'} only %}
-    <p class="monitor-more">{{ 'Серверы без установки лаунчера — в'|trans }} <a href="{{ path('monitoring') }}">{{ 'мониторинге серверов DayZ'|trans }}</a>.</p>
+    <p class="monitor-more">{{ 'Серверы без установки лаунчера — в'|trans }} <a href="{{ href('monitoring') }}">{{ 'мониторинге серверов DayZ'|trans }}</a>.</p>
 </article>
 {% endblock %}

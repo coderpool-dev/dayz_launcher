@@ -1,7 +1,7 @@
 {%- set version = release ? release.version : null -%}
 {%- set size = release ? (release.fileSize / 1048576)|number_format(1, ',', ' ') : null -%}
 {%- set base = app.request.basePath -%}
-{%- from 'landing/_macros.html.twig' import num, plural -%}
+{%- from 'landing/_macros.html.twig' import num, plural, href -%}
 <!doctype html>
 <html lang="{{ app.request.locale }}">
 <head>
@@ -17,7 +17,7 @@
     <title>{{ page_title }}</title>
     <meta name="description" content="{{ page_description }}">
     <link rel="canonical" href="{{ canonical }}">
-    <link rel="alternate" hreflang="ru" href="{{ canonical_ru }}{{ canonical_separator }}lang=ru">
+    <link rel="alternate" hreflang="ru" href="{{ canonical_ru }}">
     <link rel="alternate" hreflang="en" href="{{ canonical_ru }}{{ canonical_separator }}lang=en">
     <link rel="alternate" hreflang="x-default" href="{{ canonical_ru }}">
     <meta name="robots" content="{% block robots %}index, follow, max-image-preview:large{% endblock %}">
@@ -90,7 +90,7 @@
 <body>
     <header class="topbar">
         <div class="container topbar-inner">
-            <a class="logo" href="{{ path('landing') }}" aria-label="PREPISKA DayZ Launcher">
+            <a class="logo" href="{{ href('landing') }}" aria-label="PREPISKA DayZ Launcher">
                 <img class="logo-mark" src="{{ asset('landing/img/logo.png') }}" width="44" height="44" alt="" />
                 <span class="logo-type">
                     <span class="logo-title">PREPISKA</span>
@@ -98,13 +98,13 @@
                 </span>
             </a>
             <nav class="topnav" aria-label="{{ 'Разделы'|trans }}">
-                <a href="{{ path('monitoring') }}"{% if app.request.attributes.get('_route') starts with 'monitoring' %} aria-current="page"{% endif %}>{{ 'Мониторинг'|trans }}</a>
-                <a href="{{ path('guide_qe') }}"{% if app.request.attributes.get('_route') == 'guide_qe' %} aria-current="page"{% endif %}>{{ 'Бег на Q/E'|trans }}</a>
-                <a href="{{ path('landing') }}#compare">{{ 'Отличия'|trans }}</a>
-                <a href="{{ path('landing') }}#features">{{ 'Возможности'|trans }}</a>
-                <a href="{{ path('landing') }}#faq">{{ 'Вопросы'|trans }}</a>
-                <a href="{{ path('landing') }}#download">{{ 'Установка'|trans }}</a>
-                <a href="{{ path('support') }}"{% if app.request.attributes.get('_route') == 'support' %} aria-current="page"{% endif %}>{{ 'Поддержка'|trans }}</a>
+                <a href="{{ href('monitoring') }}"{% if app.request.attributes.get('_route') starts with 'monitoring' %} aria-current="page"{% endif %}>{{ 'Мониторинг'|trans }}</a>
+                <a href="{{ href('guide_qe') }}"{% if app.request.attributes.get('_route') == 'guide_qe' %} aria-current="page"{% endif %}>{{ 'Бег на Q/E'|trans }}</a>
+                <a href="{{ href('landing') }}#compare">{{ 'Отличия'|trans }}</a>
+                <a href="{{ href('landing') }}#features">{{ 'Возможности'|trans }}</a>
+                <a href="{{ href('landing') }}#faq">{{ 'Вопросы'|trans }}</a>
+                <a href="{{ href('landing') }}#download">{{ 'Установка'|trans }}</a>
+                <a href="{{ href('support') }}"{% if app.request.attributes.get('_route') == 'support' %} aria-current="page"{% endif %}>{{ 'Поддержка'|trans }}</a>
             </nav>
             <nav class="language-switch" aria-label="{{ app.request.locale == 'en' ? 'Language' : 'Язык' }}">
                 {% for language in ['ru', 'en'] %}
@@ -112,7 +112,7 @@
                 {% endfor %}
             </nav>
             {% if release %}
-                <a class="button button-outline button-small" href="{{ path('download_latest') }}">{{ 'Скачать'|trans }}</a>
+                <a class="button button-outline button-small" href="{{ href('download_latest') }}">{{ 'Скачать'|trans }}</a>
             {% endif %}
         </div>
     </header>
@@ -126,14 +126,14 @@
                     <p class="hero-status">{{ 'Работает в России без VPN.'|trans }}</p>
                     <p class="lead">{{ 'Бесплатный дейз лаунчер: сервера, моды и запуск DayZ — в одном месте.'|trans }}</p>
                     {% if release %}
-                        <a class="button button-primary button-large" href="{{ path('download_latest') }}">{{ 'Скачать для Windows'|trans }}</a>
+                        <a class="button button-primary button-large" href="{{ href('download_latest') }}">{{ 'Скачать для Windows'|trans }}</a>
                     {% else %}
                         <span class="button button-primary button-large is-disabled">{{ 'Скоро будет доступен'|trans }}</span>
                     {% endif %}
                     <p class="hero-meta">{% if release %}{{ 'Версия'|trans }} {{ version }} · {{ size }}&nbsp;{{ 'МБ'|trans }} · {% endif %}{{ 'Windows 10/11 · бесплатно'|trans }}</p>
                     <nav class="hero-links" aria-label="{{ 'Разделы'|trans }}">
                         <a class="hero-help" href="#download">{{ 'Установка'|trans }} ↗</a>
-                        <a class="hero-help" href="{{ path('monitoring') }}">{{ 'Мониторинг серверов DayZ — онлайн и IP'|trans }} ↗</a>
+                        <a class="hero-help" href="{{ href('monitoring') }}">{{ 'Мониторинг серверов DayZ — онлайн и IP'|trans }} ↗</a>
                     </nav>
                 </div>
             </div>
@@ -187,7 +187,7 @@
                                 {% for server in stats.top %}
                                     <tr role="row">
                                         <td role="cell" class="top-rank">{{ loop.index }}</td>
-                                        <td role="cell" class="top-name" title="{{ server.fullName ?? server.name }}">{% if server.slug is defined %}<a href="{{ path('monitoring_server', {slug: server.slug}) }}">{{ server.name }}</a>{% else %}{{ server.name }}{% endif %}</td>
+                                        <td role="cell" class="top-name" title="{{ server.fullName ?? server.name }}">{% if server.slug is defined %}<a href="{{ href('monitoring_server', {slug: server.slug}) }}">{{ server.name }}</a>{% else %}{{ server.name }}{% endif %}</td>
                                         <td role="cell" class="top-map">{{ server.map }}</td>
                                         <td role="cell" class="top-n" data-label="{{ 'Игроки'|trans }}">{{ server.players }}/{{ server.maxPlayers }}</td>
                                         <td role="cell" class="top-n" data-label="{{ 'Моды'|trans }}">{{ server.mods }}</td>
@@ -203,7 +203,7 @@
         <section class="section" id="compare">
             <div class="container">
                 <h2>{{ 'Чем отличается от стандартного лаунчера'|trans }}</h2>
-                <p class="launcher-choice-link">{{ 'Ищете красный лаунчер DayZ?'|trans }} <a href="{{ path('guide_red_launcher') }}">{{ 'DZSA лаунчер и PREPISKA: какой выбрать'|trans }} →</a> <a href="{{ path('guide_dzsa_launcher') }}">{{ 'Что такое DZSA Launcher'|trans }} →</a></p>
+                <p class="launcher-choice-link">{{ 'Ищете красный лаунчер DayZ?'|trans }} <a href="{{ href('guide_red_launcher') }}">{{ 'DZSA лаунчер и PREPISKA: какой выбрать'|trans }} →</a> <a href="{{ href('guide_dzsa_launcher') }}">{{ 'Что такое DZSA Launcher'|trans }} →</a></p>
                 <table class="compare" role="table">
                     <thead role="rowgroup">
                         <tr role="row">
@@ -226,7 +226,7 @@
                         <tr role="row">
                             <th role="rowheader" scope="row">{{ 'Бег в наклоне'|trans }}</th>
                             <td role="cell" data-label="{{ 'Стандартный'|trans }}">{{ 'С клавиатуры не работает'|trans }}</td>
-                            <td role="cell" data-label="PREPISKA"><a href="{{ path('guide_qe') }}">{{ 'На Q/E'|trans }}</a></td>
+                            <td role="cell" data-label="PREPISKA"><a href="{{ href('guide_qe') }}">{{ 'На Q/E'|trans }}</a></td>
                         </tr>
                     </tbody>
                 </table>
@@ -259,7 +259,7 @@
                     <div class="tour-item">
                         <div class="tour-text">
                             <h3><button class="tour-tab" type="button" aria-controls="feature-lean">{{ 'Бег в наклоне на Q/E'|trans }}</button></h3>
-                            <p>{{ 'Лаунчер назначает на Q и E наклон из раскладки геймпада, и с ним можно бежать, не выходя из наклона. Модель смещается в сторону, поэтому в вас труднее попасть. Включается в настройках.'|trans }} <a href="{{ path('guide_qe') }}">{{ 'Как это работает'|trans }}</a></p>
+                            <p>{{ 'Лаунчер назначает на Q и E наклон из раскладки геймпада, и с ним можно бежать, не выходя из наклона. Модель смещается в сторону, поэтому в вас труднее попасть. Включается в настройках.'|trans }} <a href="{{ href('guide_qe') }}">{{ 'Как это работает'|trans }}</a></p>
                         </div>
                         <a class="shot-link tour-shot" id="feature-lean" href="{{ asset('landing/img/settings.jpg') }}">
                             <img class="shot" src="{{ asset('landing/img/settings.jpg') }}" width="1280" height="720" loading="lazy" alt="{{ 'Настройки лаунчера: включён бег в наклоне на Q/E'|trans }}">
@@ -295,7 +295,7 @@
                         <details>
                             <summary>{{ item[0] }}</summary>
                             {% set guide_label = 'Инструкция для красного лаунчера DZSA'|trans %}
-                            <p>{% if loop.index == 3 %}{{ item[1]|replace({(guide_label): ''})|trim }} <a href="{{ path('guide_dzsa') }}">{{ guide_label }}</a>{% else %}{{ item[1] }}{% endif %}</p>
+                            <p>{% if loop.index == 3 %}{{ item[1]|replace({(guide_label): ''})|trim }} <a href="{{ href('guide_dzsa') }}">{{ guide_label }}</a>{% else %}{{ item[1] }}{% endif %}</p>
                         </details>
                     {% endfor %}
                 </div>
@@ -309,7 +309,7 @@
                     <p class="download-intro">{{ 'Бесплатный дейз лаунчер (DayZ Launcher) для Windows. Найдите сервер DayZ, скачайте его моды из Steam Workshop и подключитесь к игре.'|trans }}</p>
                     <p class="download-requirements">{{ 'Без регистрации в PREPISKA. Нужны Steam и установленная DayZ.'|trans }}</p>
                     {% if release %}
-                        <a class="button button-primary button-large" href="{{ path('download_latest') }}">{{ 'Скачать PREPISKA DayZ Launcher'|trans }}</a>
+                        <a class="button button-primary button-large" href="{{ href('download_latest') }}">{{ 'Скачать PREPISKA DayZ Launcher'|trans }}</a>
                         <p class="cta-meta">{{ 'Версия'|trans }} {{ version }} {{ 'от'|trans }} {{ release.createdAt|date('d.m.Y') }} · {{ size }}&nbsp;{{ 'МБ'|trans }} · Windows 10/11</p>
                     {% else %}
                         <span class="button button-primary button-large is-disabled">{{ 'Скоро будет доступен'|trans }}</span>

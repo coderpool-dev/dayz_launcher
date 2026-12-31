@@ -181,6 +181,8 @@
   "Как удалить?": "How do I uninstall it?",
   "Через «Параметры → Приложения», как любую программу. Скачанные моды останутся в Steam. Их можно удалить в разделе «Моды» лаунчера до удаления или в самом Steam.": "Use Windows Settings → Apps. Downloaded mods remain in Steam. Remove them from the launcher's Mods section before uninstalling, or directly in Steam.",
   "Скачать PREPISKA DayZ Launcher": "Download PREPISKA DayZ Launcher",
+  "Скачайте установщик PREPISKA DayZ Launcher для Windows 10/11. Нужны Steam и установленная DayZ. Права администратора не требуются.": "Download the PREPISKA DayZ Launcher installer for Windows 10/11. Steam and an installed copy of DayZ are required. Administrator permissions are not required.",
+  "Прямая ссылка на файл:": "Direct file link:",
   "от": "released",
   "Запустите установщик. Права администратора не нужны, а .NET 8 и WebView2, если их нет, он сам скачает с сайта Microsoft.": "Run the installer. Administrator permissions are not required. If needed, it downloads .NET 8 and WebView2 directly from Microsoft.",
   "Если Windows напишет «Система Windows защитила ваш компьютер», нажмите «Подробнее», затем «Выполнить в любом случае». Так SmartScreen встречает программы без цифровой подписи.": "If Windows shows 'Windows protected your PC', choose 'More info', then 'Run anyway'. SmartScreen displays this warning for unsigned applications.",

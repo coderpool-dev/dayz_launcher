@@ -36,7 +36,9 @@ final class SeoTest extends DatabaseWebTestCase
         }
         self::assertSelectorExists('meta[property="og:locale"][content="ru_RU"]');
         self::assertSelectorExists('meta[property="og:locale:alternate"][content="en_US"]');
+        self::assertSelectorExists('link[rel="alternate"][hreflang="ru"][href="https://prepiskadayz.ru/"]');
         self::assertSelectorExists('link[rel="alternate"][hreflang="en"][href="https://prepiskadayz.ru/?lang=en"]');
+        self::assertSelectorExists('link[rel="alternate"][hreflang="x-default"][href="https://prepiskadayz.ru/"]');
     }
 
     public function testApplicationDataUsesTheActualPublishedRelease(): void
@@ -185,9 +187,10 @@ final class SeoTest extends DatabaseWebTestCase
         $locations = array_map('strval', $xml->xpath('//s:loc'));
         self::assertSame(['https://prepiskadayz.ru/', 'https://prepiskadayz.ru/monitoring'], array_slice($locations, 0, 2));
         $homeAlternates = array_map('strval', $xml->xpath('//s:url[s:loc="https://prepiskadayz.ru/"]/xhtml:link/@href'));
-        self::assertContains('https://prepiskadayz.ru/?lang=ru', $homeAlternates);
-        self::assertContains('https://prepiskadayz.ru/?lang=en', $homeAlternates);
         self::assertContains('https://prepiskadayz.ru/', $homeAlternates);
+        self::assertContains('https://prepiskadayz.ru/?lang=en', $homeAlternates);
+        self::assertNotContains('https://prepiskadayz.ru/?lang=ru', $homeAlternates);
+        self::assertContains('https://prepiskadayz.ru/download', $locations);
         foreach ($locations as $location) {
             self::assertStringStartsWith('https://prepiskadayz.ru/', $location);
             self::assertStringNotContainsString('/admin', $location);
@@ -220,7 +223,7 @@ final class SeoTest extends DatabaseWebTestCase
             self::assertSame($crawler->filter('#faq summary')->eq($i)->text(), $question['name']);
             self::assertSame($crawler->filter('#faq details p')->eq($i)->text(), $question['acceptedAnswer']['text']);
         }
-        self::assertSelectorExists('a[href="/dzsa-launcher-ne-rabotaet"]');
+        self::assertSelectorExists('a[href="/dzsa-launcher-ne-rabotaet?lang=en"]');
         self::assertSelectorExists('link[rel="canonical"][href="https://prepiskadayz.ru/?lang=en"]');
         self::assertSelectorExists('html[lang="en"]');
     }

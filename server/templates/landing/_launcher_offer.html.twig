@@ -1,3 +1,4 @@
+{%- from 'landing/_macros.html.twig' import href -%}
 <aside class="launcher-offer" aria-label="{{ 'Попробовать PREPISKA'|trans }}">
     <div>
         <p class="launcher-offer-title">{{ 'Работает в России без VPN.'|trans }}</p>
@@ -6,11 +7,11 @@
     </div>
     <div class="launcher-offer-action">
         {% if release %}
-            <a class="button button-primary" href="{{ path('download_latest') }}">{{ 'Скачать PREPISKA для Windows'|trans }}</a>
+            <a class="button button-primary" href="{{ href('download_latest') }}">{{ 'Скачать PREPISKA для Windows'|trans }}</a>
             <p class="download-requirements">{{ 'Версия'|trans }} {{ release.version }} · {{ (release.fileSize / 1048576)|number_format(1, app.request.locale == 'en' ? '.' : ',', ' ') }} {{ 'МБ'|trans }}</p>
         {% else %}
             <p>{{ 'Скоро будет доступен'|trans }}</p>
         {% endif %}
-        <a href="{{ path('landing') }}#download">{{ 'Как установить и начать играть'|trans }} →</a>
+        <a href="{{ href('landing') }}#download">{{ 'Как установить и начать играть'|trans }} →</a>
     </div>
 </aside>

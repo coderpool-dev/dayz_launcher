@@ -1,4 +1,5 @@
 {% extends 'landing/index.html.twig' %}
+{%- from 'landing/_macros.html.twig' import href -%}
 
 {% block title %}{{ 'DayZ QE — как бегать в наклоне на Q и E в спринте'|trans }}{% endblock %}
 {% block description %}{{ 'С обновления 1.16 в DayZ на Q и E нельзя бежать в наклоне. Как вернуть бег в наклоне: переключатель в лаунчере PREPISKA или правка preset_User.xml.'|trans }}{% endblock %}
@@ -32,7 +33,7 @@
 
 {% block content %}
 <article class="monitor guide container">
-    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ path('landing') }}">{{ 'Лаунчер'|trans }}</a> <span aria-hidden="true">/</span> <span>QE</span></nav>
+    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ href('landing') }}">{{ 'Лаунчер'|trans }}</a> <span aria-hidden="true">/</span> <span>QE</span></nav>
     <h1>{{ 'DayZ QE: бег в наклоне на Q и E'|trans }}</h1>
     <p class="guide-lead">{{ 'Q и E в DayZ на ПК — наклоны влево и вправо. В обновлении 1.16 в феврале 2022 года Bohemia отключила наклон в спринте, и на Q и E бежать в наклоне больше нельзя. Вернуть его можно одной настройкой.'|trans }}</p>
 
@@ -45,7 +46,7 @@
         <h2>{{ 'Как включить в лаунчере PREPISKA'|trans }}</h2>
         <ol class="steps">
             <li>{{ 'Закройте DayZ, если она запущена.'|trans }}</li>
-            <li>{% if release %}<a href="{{ path('download_latest') }}">{{ 'Скачайте'|trans }}</a>{% else %}{{ 'Скачайте'|trans }}{% endif %} {{ 'и установите лаунчер, откройте «Настройки».'|trans }}</li>
+            <li>{% if release %}<a href="{{ href('download_latest') }}">{{ 'Скачайте'|trans }}</a>{% else %}{{ 'Скачайте'|trans }}{% endif %} {{ 'и установите лаунчер, откройте «Настройки».'|trans }}</li>
             <li>{{ 'Включите «Наклоны на Q / E» и запустите игру — через лаунчер или как обычно, из Steam.'|trans }}</li>
         </ol>
         <p>{{ 'Выключается тем же переключателем: лаунчер назначит наклоны геймпада на LB и RB.'|trans }}</p>
@@ -81,10 +82,10 @@
     {% if release %}
     <aside class="monitor-cta">
         <p>{{ 'PREPISKA — бесплатный лаунчер DayZ для Windows: серверы с модами, загрузка модов из Steam Workshop и бег в наклоне на Q/E.'|trans }}</p>
-        <a class="button button-primary" href="{{ path('download_latest') }}">{{ 'Скачать лаунчер для Windows'|trans }}</a>
+        <a class="button button-primary" href="{{ href('download_latest') }}">{{ 'Скачать лаунчер для Windows'|trans }}</a>
     </aside>
     {% endif %}
     {% include 'landing/_sonetcord.html.twig' with {medium: 'guide_qe', variant: 'card'} only %}
-    <p class="monitor-more">{{ 'Ищете, где играть?'|trans }} <a href="{{ path('monitoring') }}">{{ 'Мониторинг серверов DayZ'|trans }}</a> {{ 'с онлайном и модами.'|trans }}</p>
+    <p class="monitor-more">{{ 'Ищете, где играть?'|trans }} <a href="{{ href('monitoring') }}">{{ 'Мониторинг серверов DayZ'|trans }}</a> {{ 'с онлайном и модами.'|trans }}</p>
 </article>
 {% endblock %}

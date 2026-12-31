@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Release\ReleaseRepository;
 use App\Release\ReleaseStorage;
 use App\Traffic\TrafficRecorder;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,7 +20,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Скачивание установщиков лаунчера.
  */
 #[AsController]
-final class DownloadController
+final class DownloadController extends AbstractController
 {
     public function __construct(
         private readonly ReleaseRepository $releases,
@@ -29,13 +30,27 @@ final class DownloadController
     ) {
     }
 
-    /** Постоянная ссылка на последнюю версию — для сайта, Discord и т.п. */
+    /**
+     * Документированный адрес скачивания. Браузер получает HTML со сведениями об установке.
+     * Клиенты без text/html по-прежнему получают редирект на файл установщика.
+     */
     #[Route('/download', name: 'download_latest', methods: ['GET'])]
-    public function latest(): Response
+    public function latest(Request $request): Response
     {
         $latest = $this->releases->latestPublished() ?? throw new NotFoundHttpException('Нет опубликованных версий.');
+        $fileUrl = $this->urls->generate('download_release', ['version' => $latest->getVersion()]);
 
-        return new RedirectResponse($this->urls->generate('download_release', ['version' => $latest->getVersion()]));
+        if (!str_contains((string) $request->headers->get('Accept', ''), 'text/html')) {
+            return new RedirectResponse($fileUrl);
+        }
+
+        $response = $this->render('landing/download.html.twig', [
+            'release' => $latest,
+        ]);
+        $response->setPublic();
+        $response->setMaxAge(60);
+
+        return $response;
     }
 
     #[Route('/download/{version}', name: 'download_release', requirements: ['version' => '\d+\.\d+\.\d+'], methods: ['GET'])]
