@@ -43,6 +43,9 @@ public sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer _autoRefreshTimer = new() { Interval = (int)TimeSpan.FromMinutes(5).TotalMilliseconds };
     private readonly SemaphoreSlim _cacheRefreshLock = new(1, 1);
 
+    /// <summary>Сигнал «лаунчер открыт»: сервер закрывает сессию через 120 секунд без него.</summary>
+    private readonly System.Windows.Forms.Timer _heartbeatTimer = new() { Interval = LauncherTelemetry.HeartbeatSeconds * 1000 };
+
     /// <summary>Проверка обновлений лаунчера (кроме проверки при запуске).</summary>
     private readonly System.Windows.Forms.Timer _updateCheckTimer = new() { Interval = (int)TimeSpan.FromHours(6).TotalMilliseconds };
     private UpdateInfo? _availableUpdate;
@@ -104,9 +107,6 @@ public sealed class MainForm : Form
 
         _autoRefreshTimer.Tick += (_, _) =>
         {
-            // «Лаунчер открыт» — по этим сигналам в админке считается онлайн.
-            _telemetry.Report(LauncherTelemetry.Heartbeat);
-
             if (_isBusy)
             {
                 Log.Write("AutoRefresh SKIP because launcher is busy");
@@ -116,6 +116,7 @@ public sealed class MainForm : Form
             _ = RefreshServerCacheInBackgroundAsync(userRequested: false);
         };
 
+        _heartbeatTimer.Tick += (_, _) => _telemetry.Report(LauncherTelemetry.Heartbeat);
         _updateCheckTimer.Tick += (_, _) => _ = CheckForUpdateAsync();
     }
 
@@ -126,6 +127,7 @@ public sealed class MainForm : Form
         base.OnShown(e);
         Log.Write($"App SHOWN version={AppInfo.Version}");
         _telemetry.Report(LauncherTelemetry.Start);
+        _heartbeatTimer.Start();
         if (!string.IsNullOrWhiteSpace(_backend.PendingLinkToken))
             _telemetry.Report(LauncherTelemetry.Link);
 
@@ -162,6 +164,20 @@ public sealed class MainForm : Form
         _backgroundRefreshCts?.Cancel();
         _selectionModsCts?.Cancel();
         base.OnFormClosing(e);
+        if (e.Cancel)
+            return;
+
+        _heartbeatTimer.Stop();
+        _telemetry.ReportStop();
+    }
+
+    /// <summary>Старт DayZ засчитывается, только когда появился новый процесс игры, а не по нажатию кнопки.</summary>
+    private async Task ReportDayzStartAsync(DayZServer server, IReadOnlySet<int> runningBefore)
+    {
+        if (await DayZProcess.WaitForStartAsync(runningBefore))
+            _telemetry.Report(LauncherTelemetry.DayzStart, server);
+        else
+            Log.Write($"DayZ process NOT FOUND after launch server='{server.Name}'");
     }
 
     private async Task InitializeWebViewAsync()
@@ -555,10 +571,11 @@ public sealed class MainForm : Form
                 return;
 
             SetStatus("Запускаю DayZ...");
+            var runningBefore = DayZProcess.RunningIds();
             var result = await _gameLauncher.LaunchAsync(server, _settings.PlayerName);
             Log.Write($"Launch RESULT ok={result.Ok} message='{result.Message}'");
             if (result.Ok)
-                _telemetry.Report(LauncherTelemetry.DayzStart, server);
+                _ = ReportDayzStartAsync(server, runningBefore);
             SetStatus(result.Message);
         }
         catch (Exception ex)

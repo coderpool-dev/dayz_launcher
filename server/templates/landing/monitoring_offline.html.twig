@@ -1,0 +1,19 @@
+{% extends 'landing/index.html.twig' %}
+{% from 'landing/_macros.html.twig' import href %}
+
+{% block title %}{{ 'Серверы DayZ, которых сейчас нет в сети'|trans }}{% endblock %}
+{% block description %}{{ 'Страницы серверов DayZ, пропавших из мониторинга за последнюю неделю: последний замер, карта и адрес.'|trans }}{% endblock %}
+{% block robots %}{{ servers is empty ? 'noindex, follow' : 'index, follow, max-image-preview:large' }}{% endblock %}
+{% block page_assets %}
+    <link rel="stylesheet" href="{{ asset('landing/monitoring.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="monitor container">
+    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ href('monitoring') }}">{{ 'Мониторинг'|trans }}</a></nav>
+    <h1>{{ 'Серверы DayZ, которых сейчас нет в сети'|trans }}</h1>
+    {% if servers is empty %}<p>{{ 'Все известные серверы сейчас в списке'|trans }} <a href="{{ href('monitoring') }}">{{ 'мониторинга'|trans }}</a>.</p>{% endif %}
+    {% include 'landing/_retained.html.twig' with {servers: servers} %}
+    {% include 'landing/_collections.html.twig' %}
+</section>
+{% endblock %}

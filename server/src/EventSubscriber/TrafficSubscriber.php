@@ -3,6 +3,8 @@
 namespace App\EventSubscriber;
 
 use App\Traffic\TrafficRecorder;
+use Doctrine\DBAL\Exception as DatabaseException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -12,7 +14,7 @@ final class TrafficSubscriber implements EventSubscriberInterface
 {
     private const ROUTE_PREFIXES = ['landing', 'monitoring', 'guide_'];
 
-    public function __construct(private readonly TrafficRecorder $recorder)
+    public function __construct(private readonly TrafficRecorder $recorder, private readonly LoggerInterface $logger)
     {
     }
 
@@ -33,7 +35,12 @@ final class TrafficSubscriber implements EventSubscriberInterface
             if (str_starts_with($route, $prefix)) {
                 $event->getResponse()->setPrivate();
                 $event->getResponse()->headers->addCacheControlDirective('no-store');
-                $this->recorder->recordVisit($request, $event->getResponse());
+                try {
+                    $this->recorder->recordVisit($request, $event->getResponse());
+                } catch (DatabaseException $e) {
+                    // Занятая или недоступная база статистики не должна превращать готовую страницу в 500.
+                    $this->logger->error('Visit was not recorded', ['exception' => $e]);
+                }
 
                 return;
             }

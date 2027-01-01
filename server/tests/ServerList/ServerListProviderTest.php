@@ -48,7 +48,7 @@ final class ServerListProviderTest extends KernelTestCase
                 array_push($errors, ...$this->errors);
 
                 return array_map(static fn (int $i) => ['endpoint' => ['ip' => '10.1.' . intdiv($i, 250) . '.' . ($i % 250 + 1), 'port' => 2302],
-                    'gamePort' => 2302, 'name' => "Server {$i}", 'map' => 'chernarusplus', 'players' => 5, 'maxPlayers' => 60], range(1, $this->count));
+                    'gamePort' => 2302, 'name' => "Server {$i}", 'map' => 'chernarusplus', 'players' => 5, 'maxPlayers' => 60], $this->count > 0 ? range(1, $this->count) : []);
             }
 
             public function fetchBattlemetrics(int $maxPages, Deadline $deadline, array &$errors): array
@@ -78,6 +78,24 @@ final class ServerListProviderTest extends KernelTestCase
 
         self::assertSame(100, $this->store->readStats()['servers']);
         self::assertCount(100, $this->store->readSnapshot()['servers']);
+    }
+
+    /** IDX-3: пустой ответ без ошибок не стирает карту и карточки, после восстановления список обновляется. */
+    public function testEmptyAnswerKeepsThePreviousSitemapAndRecovers(): void
+    {
+        $locations = static fn (): array => array_column(static::getContainer()->get(\App\Seo\SeoUrls::class)->all(), 'loc');
+        $this->provider(40)->ensureFresh();
+        $before = $locations();
+        foreach ([[], [self::TIMEOUT]] as $errors) {
+            try {
+                $this->provider(0, $errors)->ensureFresh();
+                self::fail('An empty list must not be published');
+            } catch (ServerListUnavailableException) {
+            }
+            self::assertSame($before, $locations());
+        }
+        $this->provider(45)->ensureFresh();
+        self::assertCount(count($before) + 5, $locations());
     }
 
     public function testSmallerListWithoutErrorsIsStillPublished(): void

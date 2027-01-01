@@ -29,7 +29,7 @@
 
 {% block content %}
 <section class="monitor container">
-    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ href('monitoring') }}">{{ 'Мониторинг'|trans }}</a> <span aria-hidden="true">/</span> <span>{{ kind == 'map' ? key : page.chip }}</span></nav>
+    <nav class="crumbs" aria-label="{{ 'Навигация'|trans }}"><a href="{{ href('monitoring') }}">{{ 'Мониторинг'|trans }}</a> <span aria-hidden="true">/</span> <span>{{ kind == 'map' ? maps[key] is defined ? maps[key].name : key : page.chip }}</span></nav>
     <div class="monitor-heading">
         <div><h1>{{ page.h1 }}</h1></div>
     </div>
@@ -51,6 +51,7 @@
     </table>
     {% if totals.servers > servers|length %}<p class="monitor-more">{{ 'Показаны'|trans }} {{ servers|length }} {{ 'самых населённых из'|trans }} {{ num(totals.servers) }}. <a href="{{ href('monitoring') }}">{{ 'Все серверы с фильтрами'|trans }}</a></p>{% endif %}
     {% endif %}
+    {% include 'landing/_retained.html.twig' with {servers: retained|default([])} %}
     {% include 'landing/_collections.html.twig' %}
     {% if release %}
     <aside class="monitor-cta">

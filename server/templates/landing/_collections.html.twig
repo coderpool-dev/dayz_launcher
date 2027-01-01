@@ -5,7 +5,7 @@
         <h2 id="server-maps">{{ 'Карты'|trans }}</h2>
         <ul>
             {%- for map in maps %}
-            <li><a href="{{ href('monitoring_map', {map: map.slug}) }}"{% if kind|default('') == 'map' and key|default('') == map.name %} aria-current="page"{% endif %}>{{ map.name }}</a> <span>{{ map.servers }}</span></li>
+            <li><a href="{{ href('monitoring_map', {map: map.slug}) }}"{% if kind|default('') == 'map' and key|default('') == map.slug %} aria-current="page"{% endif %}>{{ map.name }}</a> <span>{{ map.servers }}</span></li>
             {%- endfor %}
         </ul>
     </div>

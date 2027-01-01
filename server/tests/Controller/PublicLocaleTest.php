@@ -26,8 +26,14 @@ final class PublicLocaleTest extends DatabaseWebTestCase
         $this->client->request('GET', '/monitoring?q=Namalsk&lang=ru', server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US']);
         self::assertSelectorExists('html[lang="ru"]');
         self::assertSelectorExists('.language-switch a[href="/monitoring?q=Namalsk&lang=en"]');
+        self::assertSelectorExists('.language-switch a[href="/monitoring?q=Namalsk"][lang="ru"]');
         self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('private'));
         self::assertSame('ru', $this->client->getCookieJar()->get('site_language')->getValue());
+
+        // Русская версия канонична без параметра, поэтому переключатель не ведёт на дубль ?lang=ru.
+        $crawler = $this->client->request('GET', '/dayz-mods?lang=en');
+        self::assertSelectorExists('.language-switch a[href="/dayz-mods"][lang="ru"]');
+        self::assertCount(0, $crawler->filter('a[href*="lang=ru"]'));
 
         $this->client->request('GET', '/dayz-qe', server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US']);
         self::assertSelectorExists('html[lang="ru"]');
@@ -43,7 +49,7 @@ final class PublicLocaleTest extends DatabaseWebTestCase
                 'players' => 2, 'maxPlayers' => 60, 'online' => true, 'map' => 'namalsk', 'mapName' => 'Namalsk'],
         ], [], [], time(), 'refreshed'));
 
-        foreach (['/', '/monitoring', '/dayz-qe', '/dzsa-launcher-ne-rabotaet', '/dzsa-launcher', '/krasnyy-launcher-dayz', '/monitoring/map/namalsk', '/monitoring/pve', '/monitoring/server/192.0.2.1-2302', '/monitoring/server/192.0.2.2-2302'] as $url) {
+        foreach (['/', '/monitoring', '/dayz-qe', '/dzsa-launcher-ne-rabotaet', '/dzsa-launcher', '/krasnyy-launcher-dayz', '/monitoring/map/namalsk', '/monitoring/pve', '/monitoring/server/192.0.2.1-2302', '/monitoring/server/192.0.2.2-2302', '/monitoring/offline'] as $url) {
             $crawler = $this->client->request('GET', $url . (str_contains($url, '?') ? '&' : '?') . 'lang=en', server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9']);
             self::assertResponseStatusCodeSame(str_contains($url, '192.0.2.2') ? 404 : 200);
             self::assertSelectorExists('html[lang="en"]');

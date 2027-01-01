@@ -33,9 +33,9 @@ final class LauncherController
 
     /**
      * POST /api/launcher/events
-     * { "event": "start" | "heartbeat" | "play" | "dayz_start" | "link", "version": "1.1.0",
+     * { "event": "start" | "heartbeat" | "play" | "dayz_start" | "link" | "stop", "version": "1.1.0",
      *   "serverId": "...", "serverName": "...", "serverAddress": "ip:port",
-     *   "eventId": "...", "linkToken": "..." }
+     *   "eventId": "...", "linkToken": "...", "heartbeatSeconds": "30" }
      */
     #[Route('/api/launcher/events', name: 'api_launcher_events', methods: ['POST'])]
     public function events(Request $request): Response

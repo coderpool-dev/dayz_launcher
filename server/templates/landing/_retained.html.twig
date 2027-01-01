@@ -1,0 +1,13 @@
+{%- from 'landing/_macros.html.twig' import href -%}
+{#- Пропавшие серверы остаются в индексе неделю: ссылка нужна, чтобы страница не жила только в sitemap. -#}
+{%- if servers is not empty %}
+<section class="monitor-retained" aria-labelledby="retained-title">
+    <h2 id="retained-title">{{ 'Сейчас не в сети'|trans }}</h2>
+    <p class="server-meta">{{ 'Этих серверов нет в последнем снимке мониторинга. Страница хранит последний замер и остаётся неделю.'|trans }}</p>
+    <ul class="monitor-retained-list">
+        {%- for server in servers %}
+        <li><a href="{{ href('monitoring_server', {slug: server.slug}) }}">{{ server.short }}</a> <span class="server-meta">{{ server.mapName }} · {{ server.lastSeen|date('d.m H:i', 'Europe/Moscow') }} {{ 'МСК'|trans }}</span></li>
+        {%- endfor %}
+    </ul>
+</section>
+{%- endif %}

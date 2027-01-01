@@ -63,7 +63,7 @@
         <h2>{{ 'Как подключиться'|trans }}</h2>
         <p>{{ 'Адрес сервера:'|trans }} <code>{{ address }}</code>{% if server.queryPort != server.gamePort %}{{ ', порт запросов'|trans }} {{ server.queryPort }}{% endif %}.</p>
         {% if not live %}
-            <p><a href="{{ href('monitoring', {q: address}) }}">{{ 'Проверить доступность в мониторинге'|trans }}</a></p>
+            <p><a href="{{ href('monitoring') }}#q={{ address|url_encode }}">{{ 'Проверить доступность в мониторинге'|trans }}</a></p>
         {% elseif server.modCount %}
             <p>{{ 'Для игры нужны моды из Steam Workshop ('|trans }}{{ server.modCount }} {{ 'шт.). Лаунчер PREPISKA найдёт этот сервер, скачает его моды и запустит DayZ с подключением.'|trans }}</p>
         {% else %}
@@ -83,7 +83,7 @@
         {% else %}
             <p>{{ 'Данных за неделю пока мало: замеры идут раз в 15 минут, рейтинг появляется при покрытии от 70%.'|trans }}</p>
         {% endif %}
-        <p class="server-meta">{{ 'Почасовой график — на странице'|trans }} <a href="{{ href('monitoring', {q: address}) }}">{{ 'мониторинга'|trans }}</a>{{ '. Данные на'|trans }} {{ updatedAt|date('d.m.Y H:i', 'Europe/Moscow') }} {{ 'МСК.'|trans }}</p>
+        <p class="server-meta">{{ 'Почасовой график — на странице'|trans }} <a href="{{ href('monitoring') }}#q={{ address|url_encode }}">{{ 'мониторинга'|trans }}</a>{{ '. Данные на'|trans }} {{ updatedAt|date('d.m.Y H:i', 'Europe/Moscow') }} {{ 'МСК.'|trans }}</p>
     </section>
 
     {% if server.mods is not empty %}
@@ -98,7 +98,7 @@
     </section>
     {% endif %}
 
-    {% if map %}
+    {% if map and map.servers > 0 %}
     <p class="monitor-more">{{ 'Другие серверы на карте'|trans }} {{ server.mapName }}: <a href="{{ href('monitoring_map', {map: server.map}) }}">{{ map.servers }} {{ plural(map.servers, ('сервер'|trans), ('сервера'|trans), ('серверов'|trans)) }}</a></p>
     {% endif %}
 </article>

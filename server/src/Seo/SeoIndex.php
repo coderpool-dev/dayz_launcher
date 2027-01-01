@@ -19,7 +19,7 @@ use Symfony\Component\Filesystem\Filesystem;
 final class SeoIndex
 {
     private const FILE = 'seo-index.bin';
-    /** Моды храним только у живых серверов: у пустых страница всё равно закрыта от индекса. */
+    /** Моды храним, пока страница сервера в индексе: список модов — её основное содержание. */
     private const MAX_MODS = 80;
 
     /**
@@ -29,6 +29,9 @@ final class SeoIndex
      */
     public const RETAIN_SECONDS = 14 * 86400;
     public const INDEX_OFFLINE_SECONDS = 7 * 86400;
+
+    /** Подборка считается изменённой, когда сменилась хотя бы такая доля её серверов. */
+    private const COLLECTION_CHANGE_SHARE = 0.1;
 
     /** Карты, у которых ключ не совпадает с привычным названием в адресе. */
     private const MAP_SLUGS = ['chernarusplus' => 'chernarus', 'enoch' => 'livonia', 'deerisle' => 'deer-isle', 'takistanplus' => 'takistan'];
@@ -45,6 +48,7 @@ final class SeoIndex
     public function write(array $servers, array $populationSummary, int $updatedAt): void
     {
         $entries = [];
+        $previous = $this->read();
         // Названия модов повторяются у сотен серверов (CF, Community Online Tools…) — храним их один раз.
         $modNames = [];
         foreach ($servers as $server) {
@@ -61,8 +65,13 @@ final class SeoIndex
             $players = (int) ($server['players'] ?? 0);
             $population = $populationSummary['servers'][ServerPopulationHistory::key($server)] ?? null;
             $categories = $this->categories->classify($server);
+            $old = $previous['servers'][$slug] ?? null;
+            // Последний раз, когда страница стоила индексации: пустая ночь не должна закрывать её сразу.
+            $livelyAt = $players > 0 || ($population['average'] ?? 0) >= 1
+                ? $updatedAt
+                : ($old === null ? 0 : self::livelyAt($old, $previous['updatedAt']));
             $mods = [];
-            if ($players > 0 || ($population['average'] ?? 0) >= 1) {
+            if ($updatedAt - $livelyAt <= self::INDEX_OFFLINE_SECONDS) {
                 foreach (array_slice($server['modIds'] ?? [], 0, self::MAX_MODS) as $i => $id) {
                     $mods[] = $id = (string) $id;
                     $modNames[$id] ??= (string) ($server['mods'][$i] ?? "Workshop {$id}");
@@ -96,10 +105,13 @@ final class SeoIndex
                 'population' => $population === null ? null : array_intersect_key($population,
                     array_flip(['ready', 'average', 'activePercent', 'day', 'night', 'dayAverage', 'nightAverage', 'coverage'])),
                 'lastSeen' => $updatedAt,
+                'livelyAt' => $livelyAt,
             ];
+            $entries[$slug]['changedAt'] = $old !== null && self::fingerprint($old) === self::fingerprint($entries[$slug])
+                ? (int) ($old['changedAt'] ?? $previous['updatedAt'])
+                : $updatedAt;
         }
 
-        $previous = $this->read();
         foreach ($previous['servers'] as $slug => $old) {
             $lastSeen = (int) ($old['lastSeen'] ?? $previous['updatedAt']);
             if (isset($entries[$slug]) || $updatedAt - $lastSeen > self::RETAIN_SECONDS) {
@@ -109,7 +121,8 @@ final class SeoIndex
                 $modNames[$id] ??= $previous['modNames'][$id] ?? "Workshop {$id}";
             }
             $entries[$slug] = ['players' => 0, 'offline' => true, 'lastSeen' => $lastSeen,
-                'wasIndexable' => $old['wasIndexable'] ?? self::lively($old)] + $old;
+                'livelyAt' => self::livelyAt($old, $previous['updatedAt']),
+                'changedAt' => (int) ($old['changedAt'] ?? $previous['updatedAt'])] + $old;
         }
 
         // Порядок «по онлайну» без учёта рекламы: страницы для поиска показывают живые серверы.
@@ -117,7 +130,8 @@ final class SeoIndex
 
         (new Filesystem())->dumpFile(
             $this->directory . '/' . self::FILE,
-            serialize(['updatedAt' => $updatedAt, 'modNames' => $modNames, 'servers' => $entries]),
+            serialize(['updatedAt' => $updatedAt, 'modNames' => $modNames, 'servers' => $entries,
+                'collections' => $this->collections($entries, $previous['collections'] ?? [], $updatedAt)]),
         );
         $this->loaded = null;
     }
@@ -158,15 +172,26 @@ final class SeoIndex
         return array_values(array_filter($this->read()['servers'], static fn (array $server) => !($server['offline'] ?? false) && $filter($server)));
     }
 
-    /** @return array<string, array{slug: string, name: string, servers: int, players: int}> по убыванию числа серверов */
+    /**
+     * Карты с серверами в сети. `retained` — пропавшие серверы карты, чьи страницы ещё в индексе:
+     * карта без серверов в сети, но с такими страницами, остаётся доступной, иначе ссылки с карточек вели бы на 404.
+     *
+     * @return array<string, array{slug: string, name: string, servers: int, players: int, retained: int}> по убыванию числа серверов
+     */
     public function maps(): array
     {
         $maps = [];
         foreach ($this->servers(static fn () => true) as $server) {
             $map = &$maps[$server['map']];
-            $map ??= ['slug' => $server['map'], 'name' => $server['mapName'], 'servers' => 0, 'players' => 0];
+            $map ??= ['slug' => $server['map'], 'name' => $server['mapName'], 'servers' => 0, 'players' => 0, 'retained' => 0];
             $map['servers']++;
             $map['players'] += $server['players'];
+            unset($map);
+        }
+        foreach ($this->retainedIndexable() as $server) {
+            $map = &$maps[$server['map']];
+            $map ??= ['slug' => $server['map'], 'name' => $server['mapName'], 'servers' => 0, 'players' => 0, 'retained' => 0];
+            $map['retained']++;
             unset($map);
         }
         uasort($maps, static fn (array $a, array $b) => $b['servers'] <=> $a['servers']);
@@ -174,14 +199,125 @@ final class SeoIndex
         return $maps;
     }
 
-    /** Страница сервера стоит индексации, только если на нём играют: пустые серверы — тонкие страницы. */
+    /**
+     * Страница сервера стоит индексации, если на нём играют или играли в последние 7 дней.
+     * Правило одно для пустого и пропавшего сервера: раньше пустой закрывался сразу, а затем
+     * пропадал из списка уже закрытым, и страницы из индекса Google за ночь получали noindex.
+     */
     public static function isIndexable(array $server): bool
     {
-        if ($server['offline'] ?? false) {
-            return ($server['wasIndexable'] ?? false) && time() - (int) ($server['lastSeen'] ?? 0) <= self::INDEX_OFFLINE_SECONDS;
+        if (!($server['offline'] ?? false) && self::lively($server)) {
+            return true;
         }
 
-        return self::lively($server);
+        return time() - self::livelyAt($server, (int) ($server['lastSeen'] ?? 0)) <= self::INDEX_OFFLINE_SECONDS;
+    }
+
+    /**
+     * Пропавшие серверы, чьи страницы ещё в индексе. В списках живых серверов их нет,
+     * поэтому без отдельной ссылки страница доступна только из sitemap.
+     *
+     * @return list<array>
+     */
+    public function retainedIndexable(?string $map = null): array
+    {
+        $retained = array_filter($this->read()['servers'], static fn (array $server) => ($server['offline'] ?? false)
+            && ($map === null || $server['map'] === $map) && self::isIndexable($server));
+        usort($retained, static fn (array $a, array $b) => $b['lastSeen'] <=> $a['lastSeen'] ?: strcmp($a['name'], $b['name']));
+
+        return $retained;
+    }
+
+    /** Когда содержание подборки (all, mode:pve, map:namalsk) заметно менялось в последний раз. */
+    public function collectionChangedAt(string $key): ?int
+    {
+        $index = $this->read();
+
+        return ($index['collections'][$key]['changedAt'] ?? $index['updatedAt']) ?: null;
+    }
+
+    /**
+     * Отпечаток содержания карточки. Онлайн и отсутствие в списке сюда не входят: это состояние, а не содержание.
+     * Место «offline» оставлено постоянным, чтобы отпечатки уже отправленных в IndexNow карточек не сменились разом.
+     */
+    public static function fingerprint(array $server): string
+    {
+        return hash('sha256', json_encode([
+            $server['name'] ?? '',
+            $server['map'] ?? '',
+            $server['modes'] ?? [],
+            $server['modCount'] ?? 0,
+            $server['mods'] ?? [],
+            $server['version'] ?? '',
+            $server['password'] ?? false,
+            $server['countryCode'] ?? $server['country'] ?? '',
+            false,
+            $server['perspective'] ?? '',
+        ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Состав подборок меняется с каждым снимком, поэтому дата сдвигается, только когда от состава
+     * на прошлую дату отличается не меньше 10% серверов. Состав хранится контрольными суммами адресов.
+     *
+     * @param array<string, array> $entries
+     * @param array<string, array{changedAt: int, size: int, members: string}> $previous
+     * @return array<string, array{changedAt: int, size: int, members: string}>
+     */
+    private function collections(array $entries, array $previous, int $updatedAt): array
+    {
+        $members = [];
+        $modes = array_keys(MonitoringPages::modes());
+        foreach ($entries as $slug => $server) {
+            if ($server['offline'] ?? false) {
+                continue;
+            }
+            $id = crc32((string) $slug);
+            $members['all'][$id] = true;
+        }
+        foreach ($entries as $slug => $server) {
+            if (($server['offline'] ?? false) && self::isIndexable($server)) {
+                $members['retained'][crc32((string) $slug)] = true;
+            }
+        }
+        foreach ($entries as $slug => $server) {
+            if ($server['offline'] ?? false) {
+                continue;
+            }
+            $id = crc32((string) $slug);
+            $members['map:' . $server['map']][$id] = true;
+            foreach ($modes as $mode) {
+                if (MonitoringPages::matchesMode((string) $mode, $server)) {
+                    $members['mode:' . $mode][$id] = true;
+                }
+            }
+        }
+
+        $collections = [];
+        foreach ($members as $key => $ids) {
+            $old = $previous[$key] ?? null;
+            if ($old !== null) {
+                $before = array_fill_keys(unpack('V*', $old['members']) ?: [], true);
+                $moved = count(array_diff_key($ids, $before)) + count(array_diff_key($before, $ids));
+                if ($moved < max(1, $old['size'] * self::COLLECTION_CHANGE_SHARE)) {
+                    $collections[$key] = $old;
+                    continue;
+                }
+            }
+            $collections[$key] = ['changedAt' => $updatedAt, 'size' => count($ids), 'members' => pack('V*', ...array_keys($ids))];
+        }
+
+        return $collections;
+    }
+
+    /** Снимки до появления livelyAt хранили только wasIndexable и текущий онлайн. */
+    private static function livelyAt(array $server, int $fallback): int
+    {
+        if (isset($server['livelyAt'])) {
+            return (int) $server['livelyAt'];
+        }
+
+        return ($server['wasIndexable'] ?? self::lively($server)) ? (int) ($server['lastSeen'] ?? $fallback) : 0;
     }
 
     private static function lively(array $server): bool

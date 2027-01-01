@@ -21,10 +21,10 @@ final class SeoUrls
     /** @return list<array{loc: string, lastmod: int|null, fingerprint: string}> */
     public function all(): array
     {
-        $updatedAt = $this->index->read()['updatedAt'] ?: null;
+        $monitoringAt = $this->index->collectionChangedAt('all');
         $list = [
             $this->staticUrl('landing', 'templates/landing/index.html.twig'),
-            ['loc' => self::HOST . $this->urls->generate('monitoring'), 'lastmod' => $updatedAt, 'fingerprint' => 'monitoring:' . (string) $updatedAt],
+            ['loc' => self::HOST . $this->urls->generate('monitoring'), 'lastmod' => $monitoringAt, 'fingerprint' => 'monitoring:' . (string) $monitoringAt],
             $this->staticUrl('guide_mods', 'templates/landing/guide_mods.html.twig', strtotime('2026-12-31 UTC') ?: null),
             $this->staticUrl('guide_qe', 'templates/landing/guide_qe.html.twig'),
             $this->staticUrl('guide_dzsa', 'templates/landing/guide_dzsa.html.twig'),
@@ -32,28 +32,38 @@ final class SeoUrls
             $this->staticUrl('guide_dzsa_launcher', 'templates/landing/guide_dzsa_launcher.html.twig'),
         ];
         foreach (array_keys(MonitoringPages::modes()) as $mode) {
-            $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring_mode', ['mode' => $mode]), 'lastmod' => $updatedAt, 'fingerprint' => 'mode:' . $mode . ':' . (string) $updatedAt];
+            // Страница режима без серверов отдаёт noindex: в карте ей не место.
+            if ($this->index->servers(static fn (array $server) => MonitoringPages::matchesMode((string) $mode, $server)) === []) {
+                continue;
+            }
+            $changedAt = $this->index->collectionChangedAt('mode:' . $mode);
+            $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring_mode', ['mode' => $mode]), 'lastmod' => $changedAt, 'fingerprint' => 'mode:' . $mode . ':' . (string) $changedAt];
         }
         foreach ($this->index->maps() as $map) {
             if ($map['servers'] >= MonitoringPages::MAP_MIN_SERVERS) {
-                $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring_map', ['map' => $map['slug']]), 'lastmod' => $updatedAt, 'fingerprint' => 'map:' . $map['slug'] . ':' . (string) $updatedAt];
+                $changedAt = $this->index->collectionChangedAt('map:' . $map['slug']);
+                $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring_map', ['map' => $map['slug']]), 'lastmod' => $changedAt, 'fingerprint' => 'map:' . $map['slug'] . ':' . (string) $changedAt];
             }
         }
         foreach ($this->index->read()['servers'] as $server) {
             if (SeoIndex::isIndexable($server)) {
                 $list[] = [
                     'loc' => self::HOST . $this->urls->generate('monitoring_server', ['slug' => $server['slug']]),
-                    'lastmod' => $updatedAt,
-                    'fingerprint' => $this->serverFingerprint($server),
+                    'lastmod' => (int) ($server['changedAt'] ?? $server['lastSeen']),
+                    'fingerprint' => SeoIndex::fingerprint($server),
                 ];
             }
         }
         $listed = count($this->index->servers(static fn () => true));
         $pages = max(1, (int) ceil($listed / MonitoringPages::PAGE_SIZE));
         for ($page = 2; $page <= $pages; $page++) {
-            $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring', ['page' => $page]), 'lastmod' => $updatedAt, 'fingerprint' => 'page:' . $page . ':' . (string) $updatedAt];
+            $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring', ['page' => $page]), 'lastmod' => $monitoringAt, 'fingerprint' => 'page:' . $page . ':' . (string) $monitoringAt];
         }
         $list[] = $this->staticUrl('download_latest', 'templates/landing/download.html.twig');
+        if ($this->index->retainedIndexable() !== []) {
+            $changedAt = $this->index->collectionChangedAt('retained');
+            $list[] = ['loc' => self::HOST . $this->urls->generate('monitoring_offline'), 'lastmod' => $changedAt, 'fingerprint' => 'retained:' . (string) $changedAt];
+        }
 
         return $list;
     }
@@ -83,22 +93,5 @@ final class SeoUrls
         $loc = self::HOST . $this->urls->generate($route);
 
         return ['loc' => $loc, 'lastmod' => $lastmod, 'fingerprint' => $route . ':' . (string) $lastmod];
-    }
-
-    /** @param array<string, mixed> $server */
-    private function serverFingerprint(array $server): string
-    {
-        return hash('sha256', json_encode([
-            $server['name'] ?? '',
-            $server['map'] ?? '',
-            $server['modes'] ?? [],
-            $server['modCount'] ?? 0,
-            $server['mods'] ?? [],
-            $server['version'] ?? '',
-            $server['password'] ?? false,
-            $server['countryCode'] ?? $server['country'] ?? '',
-            $server['offline'] ?? false,
-            $server['perspective'] ?? '',
-        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 }

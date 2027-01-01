@@ -114,8 +114,10 @@
                 <a href="{{ href('support') }}"{% if app.request.attributes.get('_route') == 'support' %} aria-current="page"{% endif %}>{{ 'Поддержка'|trans }}</a>
             </nav>
             <nav class="language-switch" aria-label="{{ app.request.locale == 'en' ? 'Language' : 'Язык' }}">
+                {# Русский адрес без ?lang=: он канонический, вариант с lang=ru плодит дубли в индексе. #}
+                {% set language_params = app.request.query.all|filter((value, key) => key != 'lang')|merge(app.request.attributes.get('_route_params', {})) %}
                 {% for language in ['ru', 'en'] %}
-                    <a href="{{ path(app.request.attributes.get('_route'), app.request.query.all|merge(app.request.attributes.get('_route_params', {}))|merge({lang: language})) }}" lang="{{ language }}" hreflang="{{ language }}"{% if app.request.locale == language %} aria-current="true"{% endif %}>{{ language|upper }}</a>
+                    <a href="{{ path(app.request.attributes.get('_route'), language == 'en' ? language_params|merge({lang: 'en'}) : language_params) }}" lang="{{ language }}" hreflang="{{ language }}"{% if app.request.locale == language %} aria-current="true"{% endif %}>{{ language|upper }}</a>
                 {% endfor %}
             </nav>
             {% if release %}

@@ -113,7 +113,8 @@ final class StatsQuery
         $border = $this->clock->now()->setTime(0, 0)->modify("-{$days} days");
 
         return (int) $this->db->executeStatement('DELETE FROM daily_activity WHERE day < ?', [$border->format('Y-m-d')])
-            + (int) $this->db->executeStatement('DELETE FROM play_event WHERE created_at < ?', [$this->format($border)]);
+            + (int) $this->db->executeStatement('DELETE FROM play_event WHERE created_at < ?', [$this->format($border)])
+            + (int) $this->db->executeStatement('DELETE FROM launcher_session WHERE last_seen_at < ?', [$this->format($border)]);
     }
 
     private function today(): string

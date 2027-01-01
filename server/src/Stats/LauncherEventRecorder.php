@@ -24,6 +24,7 @@ final class LauncherEventRecorder
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly LauncherLinkStore $links,
+        private readonly LauncherSessions $sessions,
     ) {
     }
 
@@ -40,6 +41,7 @@ final class LauncherEventRecorder
         }
 
         $this->rememberDailyActivity($event, $now);
+        $this->sessions->touch($event, $now);
 
         if ($event->type === LauncherEvent::START) {
             $install->registerStart();

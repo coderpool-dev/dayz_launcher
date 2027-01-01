@@ -81,6 +81,7 @@
         <span data-page>{{ 'Страница '|trans }}{{ listingPage }}{{ ' из '|trans }}{{ listingPages }}</span>
         <a class="button button-outline" data-next{% if listingPage < listingPages %} href="{{ href('monitoring', lang_params|merge({page: listingPage + 1})) }}" rel="next"{% else %} aria-disabled="true" tabindex="-1"{% endif %}>{{ 'Далее'|trans }}</a>
     </nav>
+    {% if retainedCount|default(0) > 0 %}<p class="monitor-more"><a href="{{ href('monitoring_offline') }}">{{ 'Серверы, которых сейчас нет в сети'|trans }}</a>: {{ retainedCount }}</p>{% endif %}
     {% include 'landing/_collections.html.twig' %}
     <section class="monitor-help" aria-labelledby="monitor-help-title">
         <h2 id="monitor-help-title">{{ 'Как выбрать сервер DayZ'|trans }}</h2>

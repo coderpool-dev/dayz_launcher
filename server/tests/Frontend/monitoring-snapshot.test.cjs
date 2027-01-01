@@ -19,7 +19,7 @@ class Element {
     querySelector() { return new Element(); }
 }
 
-function monitoring() {
+function monitoring(address = 'https://prepiskadayz.ru/monitoring') {
     const parts = new Map();
     const get = selector => {
         if (!parts.has(selector)) parts.set(selector, new Element());
@@ -35,7 +35,7 @@ function monitoring() {
     const root = { querySelector: get, dataset: { api: '/api/monitoring' } };
     let resolve, reject;
     const pending = new Promise((yes, no) => { resolve = yes; reject = no; });
-    const location = new URL('https://prepiskadayz.ru/monitoring');
+    const location = new URL(address);
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../../public/landing/monitoring.js'), 'utf8'), {
         document: { documentElement: { lang: 'ru' }, querySelector: selector => selector.startsWith('meta') ? null : root,
             querySelectorAll: () => [],
@@ -44,7 +44,7 @@ function monitoring() {
         URL, URLSearchParams, Intl, AbortController, fetch: () => pending,
         setTimeout: () => 1, clearTimeout() {}, setInterval() {},
     });
-    return { get, savedRow, resolve, reject };
+    return { get, savedRow, resolve, reject, location };
 }
 
 test('keeps the rendered server list, totals and snapshot time while the API is pending', () => {
@@ -75,4 +75,13 @@ test('replaces the saved snapshot when a successful response has no matching ser
     assert.equal(view.get('table').hidden, true);
     assert.match(view.get('[data-count]').textContent, /Серверов: 0/);
     assert.equal(view.get('table').attributes['aria-busy'], 'false');
+});
+
+test('takes the search from the fragment so server cards need no ?q= links', async () => {
+    const view = monitoring('https://prepiskadayz.ru/monitoring#q=1.2.3.4%3A2300');
+    assert.equal(view.get('form').elements.q.value, '1.2.3.4:2300');
+    view.resolve({ ok: true, json: async () => ({ servers: [], timestamp: 0 }) });
+    await new Promise(setImmediate);
+    assert.equal(view.location.hash, '');
+    assert.equal(view.location.searchParams.get('q'), '1.2.3.4:2300');
 });

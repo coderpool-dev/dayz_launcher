@@ -6,7 +6,7 @@ namespace PrepiskaLauncher.Services.Backend;
 
 /// <summary>
 /// Отправляет на сервер события для статистики в админке: запуск лаунчера,
-/// «лаунчер открыт» (раз в несколько минут, для онлайна) и нажатие «Играть».
+/// «лаунчер открыт» (раз в 30 секунд, для онлайна), нажатие «Играть», старт DayZ и закрытие.
 /// Ошибки сети игнорируются — статистика не должна мешать игре.
 /// </summary>
 public sealed class LauncherTelemetry(BackendClient backend)
@@ -16,6 +16,9 @@ public sealed class LauncherTelemetry(BackendClient backend)
     public const string Play = "play";
     public const string DayzStart = "dayz_start";
     public const string Link = "link";
+    public const string Stop = "stop";
+
+    public const int HeartbeatSeconds = 30;
 
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
 
@@ -25,12 +28,19 @@ public sealed class LauncherTelemetry(BackendClient backend)
         _ = SendAsync(eventType, server);
     }
 
+    /// <summary>Сообщает о закрытии, задерживая выход не дольше секунды. Без ответа сессию закроет тайм-аут сервера.</summary>
+    public void ReportStop()
+    {
+        Task.Run(() => SendAsync(Stop, null)).Wait(TimeSpan.FromSeconds(1));
+    }
+
     private async Task SendAsync(string eventType, DayZServer? server)
     {
         var payload = new Dictionary<string, string>
         {
             ["event"] = eventType,
-            ["version"] = AppInfo.Version
+            ["version"] = AppInfo.Version,
+            ["heartbeatSeconds"] = HeartbeatSeconds.ToString()
         };
 
         if (server is not null)

@@ -191,4 +191,13 @@ final class ConfirmedTrafficTest extends DatabaseWebTestCase
     {
         return static::getContainer()->get(TrafficReport::class)->build(30);
     }
+
+    public function testBrokenStatisticsDatabaseDoesNotBreakThePage(): void
+    {
+        $this->em->getConnection()->executeStatement('DROP TABLE traffic_event');
+        $this->client->request('GET', '/dayz-qe', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+            'HTTP_ACCEPT' => 'text/html', 'HTTP_SEC_FETCH_DEST' => 'document', 'HTTP_SEC_FETCH_MODE' => 'navigate']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('h1');
+    }
 }

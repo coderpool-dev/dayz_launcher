@@ -117,6 +117,7 @@ final class LandingController extends AbstractController
             'updatedAt' => $this->seoIndex->read()['updatedAt'],
             'maps' => array_filter($this->seoIndex->maps(), static fn (array $map) => $map['servers'] >= MonitoringPages::MAP_MIN_SERVERS),
             'modes' => MonitoringPages::modes(),
+            'retainedCount' => count($this->seoIndex->retainedIndexable()),
         ]);
     }
 }

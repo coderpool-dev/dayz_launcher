@@ -29,6 +29,9 @@
     var defaultCountry = 'RU';
     var regionNames = typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames([locale], { type: 'region' }) : null;
     var params = new URLSearchParams(window.location.search);
+    // Карточка сервера передаёт поиск в якоре: ссылка с ?q= у каждой карточки давала тысячи дублей списка.
+    var hash = /^#q=/.test(window.location.hash || '') ? new URLSearchParams(window.location.hash.slice(1)) : null;
+    if (hash && !params.has('q')) params.set('q', hash.get('q'));
     ['q', 'perspective', 'sort', 'mode', 'style', 'collection'].forEach(function (key) {
         if (params.has(key)) form.elements[key].value = params.get(key);
     });
@@ -65,6 +68,7 @@
 
     function syncUrl() {
         var url = new URL(window.location.href);
+        if (hash) url.hash = '';
         ['q', 'country', 'map', 'version', 'perspective', 'sort', 'mode', 'style', 'collection', 'populated', 'modded', 'available', 'hardcore'].forEach(function (key) {
             var field = form.elements[key];
             var value = field.type === 'checkbox' ? (field.checked ? '1' : '') : field.value.trim();

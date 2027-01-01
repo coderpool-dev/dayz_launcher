@@ -36,10 +36,13 @@ final class MonitoringPagesController extends AbstractController
     {
         $info = $this->index->maps()[$map] ?? throw new NotFoundHttpException('Карта не найдена');
         $servers = $this->index->servers(static fn (array $server) => $server['map'] === $map);
+        if ($servers === [] && $info['retained'] === 0) {
+            throw new NotFoundHttpException('Карта не найдена');
+        }
 
         $custom = MonitoringPages::maps()[$map] ?? [];
 
-        return $this->listing('map', $info['name'], $servers, [
+        return $this->listing('map', $map, $servers, [
             'h1' => $this->translator->trans('Серверы DayZ на карте %map%', ['%map%' => $info['name']]),
             'title' => $custom['title'] ?? $this->translator->trans('Серверы DayZ %map% — мониторинг, онлайн и IP', ['%map%' => $info['name']]),
             'about' => $custom['about'] ?? null,
@@ -103,6 +106,20 @@ final class MonitoringPagesController extends AbstractController
             'maps' => array_filter($this->index->maps(), static fn (array $map) => $map['servers'] >= MonitoringPages::MAP_MIN_SERVERS),
             'modes' => MonitoringPages::modes(),
             'updatedAt' => $this->index->read()['updatedAt'],
+            'retained' => $kind === 'map' ? $this->index->retainedIndexable($key) : [],
+        ]);
+
+        return $this->cached($response);
+    }
+
+    #[Route('/monitoring/offline', name: 'monitoring_offline', methods: ['GET'])]
+    public function offline(): Response
+    {
+        $response = $this->render('landing/monitoring_offline.html.twig', [
+            'release' => $this->releases->latestPublished(),
+            'servers' => $this->index->retainedIndexable(),
+            'maps' => array_filter($this->index->maps(), static fn (array $map) => $map['servers'] >= MonitoringPages::MAP_MIN_SERVERS),
+            'modes' => MonitoringPages::modes(),
         ]);
 
         return $this->cached($response);

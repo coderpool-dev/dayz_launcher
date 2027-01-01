@@ -150,3 +150,6 @@ a.server-tag { text-decoration: none; }
   .monitor-pagination .button { padding-inline: 16px; }
 }
 .server-offline { color: var(--muted); margin: 0 0 16px; }
+
+/* Длинные названия без пробелов в списке пропавших серверов не должны растягивать страницу. */
+.monitor-retained-list a { overflow-wrap: anywhere; }

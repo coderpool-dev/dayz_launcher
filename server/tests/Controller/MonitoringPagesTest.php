@@ -57,7 +57,7 @@ final class MonitoringPagesTest extends DatabaseWebTestCase
         $this->client->request('GET', '/sitemap.xml');
         self::assertStringContainsString('https://prepiskadayz.ru/monitoring/server/1.2.3.4-2302', $this->client->getResponse()->getContent());
         $crawler = $this->client->request('GET', '/monitoring/map/namalsk');
-        self::assertStringNotContainsString('Frosty PvE', $crawler->filter('main')->text(), 'Пропавший сервер не попадает в списки');
+        self::assertStringNotContainsString('Frosty PvE', $crawler->filter('.monitor-table')->text(), 'Пропавший сервер не попадает в таблицу серверов в сети');
     }
 
     public function testMissingServerThatWasNeverWorthIndexingStaysNoindex(): void
@@ -221,5 +221,167 @@ final class MonitoringPagesTest extends DatabaseWebTestCase
         $this->client->request('GET', '/indexnow.txt');
         self::assertResponseIsSuccessful();
         self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $this->client->getResponse()->getContent());
+    }
+
+    /** Ночью сервер сначала пустеет, потом его прячут из списка: страница не должна закрываться от индекса за ночь. */
+    public function testServerThatEmptiesAndThenDisappearsStaysIndexedForAWeek(): void
+    {
+        $url = '/monitoring/server/1.2.3.4-2302';
+        $empty = $this->servers;
+        $empty[0]['players'] = 0;
+        $without = array_slice($this->servers, 1);
+
+        $this->publish($empty, time());
+        $crawler = $this->client->request('GET', $url);
+        self::assertSelectorExists('meta[name="robots"][content^="index"]');
+        self::assertSelectorExists('.server-mods', 'Список модов остаётся на странице пустого сервера');
+        self::assertStringContainsString('0 / 60', $crawler->filter('.server-facts')->text());
+
+        $this->publish($without, time());
+        $this->client->request('GET', $url);
+        self::assertSelectorExists('meta[name="robots"][content^="index"]');
+        self::assertContains('https://prepiskadayz.ru' . $url, array_keys($this->sitemap()));
+
+        (new \Symfony\Component\Filesystem\Filesystem())->remove(static::getContainer()->getParameter('app.data_dir') . '/servers/seo-index.bin');
+        $this->publish($this->servers, time() - 8 * 86400);
+        $this->publish($empty, time() - 3600);
+        $this->publish($without, time());
+        $this->client->request('GET', $url);
+        self::assertSelectorExists('meta[name="robots"][content="noindex, follow"]');
+        self::assertNotContains('https://prepiskadayz.ru' . $url, array_keys($this->sitemap()));
+    }
+
+    /** lastmod двигается только при содержательном изменении, а не с каждым снимком раз в две минуты. */
+    public function testSitemapLastmodFollowsContentNotSnapshotTime(): void
+    {
+        $card = 'https://prepiskadayz.ru/monitoring/server/1.2.3.4-2302';
+        $other = 'https://prepiskadayz.ru/monitoring/server/5.6.7.8-27016';
+        $map = 'https://prepiskadayz.ru/monitoring/map/namalsk';
+        $first = $this->sitemap();
+
+        $servers = $this->servers;
+        $servers[0]['players'] = 3;
+        $this->publish($servers, time() + 120);
+        self::assertSame($first, $this->sitemap(), 'Новый онлайн не меняет ни одной даты');
+
+        $servers[0]['version'] = '1.30';
+        $this->publish($servers, time() + 240);
+        $second = $this->sitemap();
+        self::assertGreaterThan($first[$card], $second[$card]);
+        self::assertSame($first[$other], $second[$other]);
+        self::assertSame($first[$map], $second[$map]);
+
+        $servers[] = ['name' => 'Namalsk 5', 'ip' => '10.0.0.5', 'queryPort' => 2302, 'gamePort' => 2302,
+            'players' => 5, 'maxPlayers' => 60, 'online' => true, 'map' => 'namalsk', 'mapName' => 'Namalsk'];
+        $this->publish($servers, time() + 360);
+        self::assertGreaterThan($first[$map], $this->sitemap()[$map] ?? 'нет страницы карты', 'Новый сервер на карте из пяти — заметное изменение');
+    }
+
+    /** Другой сервер на том же адресе: карточка показывает новый и получает новую дату. */
+    public function testAnotherServerOnTheSameAddressReplacesTheCard(): void
+    {
+        $url = '/monitoring/server/1.2.3.4-2302';
+        $before = $this->sitemap()['https://prepiskadayz.ru' . $url];
+        $servers = $this->servers;
+        $servers[0] = ['name' => 'Brand New RP', 'map' => 'chernarusplus', 'mapName' => 'Chernarus', 'modIds' => [], 'mods' => []] + $servers[0];
+        $this->publish($servers, time() + 120);
+        $crawler = $this->client->request('GET', $url);
+        self::assertSelectorTextContains('h1', 'Brand New RP');
+        self::assertStringNotContainsString('Frosty', $crawler->filter('main')->text());
+        self::assertGreaterThan($before, $this->sitemap()['https://prepiskadayz.ru' . $url]);
+    }
+
+    /** IDX-3: на одном снимке карта, ссылки и ответы страниц говорят одно и то же. */
+    public function testSitemapMatchesPagesAndHtmlLinksOnOneSnapshot(): void
+    {
+        $sitemap = array_map(static fn (string $loc) => substr($loc, strlen('https://prepiskadayz.ru')), array_keys($this->sitemap()));
+        $linked = [];
+        foreach (['/monitoring', '/monitoring/map/namalsk', '/monitoring/vanilla', '/monitoring/modded'] as $url) {
+            $linked = [...$linked, ...$this->client->request('GET', $url)->filter('main a[href^="/monitoring"]')->each(static fn ($a) => $a->attr('href'))];
+        }
+        self::assertNotContains('/monitoring/rp', $sitemap, 'Режим без серверов закрыт от индекса и в карту не входит');
+        foreach (array_filter($sitemap, static fn (string $path) => str_starts_with($path, '/monitoring')) as $path) {
+            $crawler = $this->client->request('GET', $path);
+            self::assertResponseIsSuccessful($path);
+            self::assertStringStartsWith('index', $crawler->filter('meta[name="robots"]')->attr('content'), $path);
+            self::assertSame('https://prepiskadayz.ru' . $path, $crawler->filter('link[rel="canonical"]')->attr('href'));
+            if (str_contains($path, '/server/')) {
+                self::assertContains($path, $linked, 'На карточку из карты ведёт HTML-ссылка');
+            }
+        }
+    }
+
+    public function testServerCardDoesNotLinkToSearchDuplicatesOfTheList(): void
+    {
+        $crawler = $this->client->request('GET', '/monitoring/server/1.2.3.4-2302');
+        self::assertCount(0, $crawler->filter('a[href*="?q="]'));
+        self::assertCount(1, $crawler->filter('a[href="/monitoring#q=1.2.3.4%3A2300"]'));
+        $crawler = $this->client->request('GET', '/monitoring/server/1.2.3.4-2302?lang=en');
+        self::assertCount(1, $crawler->filter('a[href="/monitoring?lang=en#q=1.2.3.4%3A2300"]'));
+    }
+
+    /** @return array<string, string> адрес => lastmod */
+    private function sitemap(): array
+    {
+        $this->client->request('GET', '/sitemap.xml');
+        $xml = simplexml_load_string($this->client->getResponse()->getContent());
+        $result = [];
+        foreach ($xml->url as $url) {
+            $result[(string) $url->loc] = (string) $url->lastmod;
+        }
+        ksort($result);
+
+        return $result;
+    }
+
+    /** Страница пропавшего сервера остаётся в индексе неделю, поэтому на неё должна вести HTML-ссылка, а не только sitemap. */
+    public function testRetainedServerPageIsLinkedFromItsMapAndTheOfflineList(): void
+    {
+        $card = '/monitoring/server/1.2.3.4-2302';
+        $this->frostyDisappearedAfter(time() - 3600);
+
+        $crawler = $this->client->request('GET', '/monitoring');
+        self::assertSelectorExists('a[href="/monitoring/offline"]');
+        $crawler = $this->client->request('GET', '/monitoring/map/namalsk');
+        self::assertStringNotContainsString('Frosty PvE', $crawler->filter('.monitor-table')->text(), 'В таблице только серверы в сети');
+        self::assertSelectorExists('.monitor-retained a[href="' . $card . '"]');
+        $crawler = $this->client->request('GET', '/monitoring/offline');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('meta[name="robots"][content^="index"]');
+        self::assertSelectorExists('link[rel="canonical"][href="https://prepiskadayz.ru/monitoring/offline"]');
+        self::assertSelectorExists('.monitor-retained a[href="' . $card . '"]');
+        self::assertContains('https://prepiskadayz.ru/monitoring/offline', array_keys($this->sitemap()));
+
+        $this->frostyDisappearedAfter(time() - 8 * 86400);
+        $crawler = $this->client->request('GET', '/monitoring/offline');
+        self::assertSelectorNotExists('.monitor-retained a[href="' . $card . '"]');
+        self::assertSelectorExists('meta[name="robots"][content="noindex, follow"]');
+        self::assertNotContains('https://prepiskadayz.ru/monitoring/offline', array_keys($this->sitemap()));
+        $this->client->request('GET', '/monitoring');
+        self::assertSelectorNotExists('a[href="/monitoring/offline"]');
+    }
+
+    /** Карта, где все серверы пропали, но их страницы ещё в индексе, не должна отдавать 404 по ссылкам с этих карточек. */
+    public function testMapWhoseServersAllDisappearedKeepsItsPageWhileTheirPagesAreIndexed(): void
+    {
+        $namalsk = array_values(array_filter($this->servers, static fn (array $server) => $server['map'] !== 'namalsk'));
+        $this->publish($this->servers, time() - 3600);
+        $this->publish($namalsk, time());
+
+        $crawler = $this->client->request('GET', '/monitoring/map/namalsk');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('meta[name="robots"][content="noindex, follow"]');
+        self::assertSelectorNotExists('.monitor-table');
+        self::assertSelectorExists('.monitor-retained a[href="/monitoring/server/1.2.3.4-2302"]');
+        $crawler = $this->client->request('GET', '/monitoring/server/1.2.3.4-2302');
+        self::assertSelectorExists('.crumbs a[href="/monitoring/map/namalsk"]');
+        self::assertStringNotContainsString('Другие серверы на карте', $crawler->filter('main')->text());
+        $this->client->request('GET', '/monitoring');
+        self::assertSelectorNotExists('a[href="/monitoring/map/namalsk"]', 'В подборках только карты с серверами в сети');
+
+        $this->publish($this->servers, time() - 8 * 86400);
+        $this->publish($namalsk, time());
+        $this->client->request('GET', '/monitoring/map/namalsk');
+        self::assertResponseStatusCodeSame(404, 'Через неделю страницы пропавших серверов закрыты, и пустая карта больше не нужна');
     }
 }

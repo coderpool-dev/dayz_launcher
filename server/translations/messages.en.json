@@ -562,5 +562,11 @@
   "Разрешить анонимную аналитику и связь сайта с лаунчером? Без согласия источник запуска останется неизвестным. IP посетителя не сохраняется.": "Allow anonymous analytics and a site-to-launcher link? Without consent the launch source stays unknown. Visitor IP is not stored.",
   "Разрешить": "Allow",
   "Отказаться": "Decline",
-  "Выбранный сервер сохранён. После установки откройте лаунчер — он получит этот выбор.": "The selected server is saved. After installation open the launcher and it will receive this choice."
+  "Выбранный сервер сохранён. После установки откройте лаунчер — он получит этот выбор.": "The selected server is saved. After installation open the launcher and it will receive this choice.",
+  "Серверы, которых сейчас нет в сети": "Servers currently offline",
+  "Серверы DayZ, которых сейчас нет в сети": "DayZ servers currently offline",
+  "Страницы серверов DayZ, пропавших из мониторинга за последнюю неделю: последний замер, карта и адрес.": "Pages of DayZ servers that dropped out of the server browser within the last week: last measurement, map and address.",
+  "Все известные серверы сейчас в списке": "All known servers are currently listed in the",
+  "Сейчас не в сети": "Currently offline",
+  "Этих серверов нет в последнем снимке мониторинга. Страница хранит последний замер и остаётся неделю.": "These servers are missing from the latest server browser snapshot. The page keeps the last measurement and stays up for a week."
 }
