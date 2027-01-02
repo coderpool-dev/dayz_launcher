@@ -21,7 +21,6 @@ public sealed class MainForm : Form
 {
     /// <summary>Лимит 0 — показывать все серверы.</summary>
     private const int AllServers = 0;
-    private const int MaxHistorySize = 50;
     private static readonly Color BackgroundColor = Color.FromArgb(20, 20, 20);
 
     private static readonly JsonSerializerOptions UiJsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -63,6 +62,7 @@ public sealed class MainForm : Form
     private SteamProfile? _steamProfile;
     private bool _isUiReady;
     private bool _isBusy;
+    private Task _pendingGameStart = Task.CompletedTask;
     private string _status = "Готов к загрузке серверов.";
     private string _search = "";
     private int _serverLimit = AllServers;
@@ -171,13 +171,35 @@ public sealed class MainForm : Form
         _telemetry.ReportStop();
     }
 
-    /// <summary>Старт DayZ засчитывается, только когда появился новый процесс игры, а не по нажатию кнопки.</summary>
+    /// <summary>
+    /// Старт DayZ и запись истории засчитываются, только когда появился новый процесс игры.
+    /// Отказ, таймаут и ошибка историю не меняют. Событие dayz_start уходит вместе с подтверждением.
+    /// </summary>
     private async Task ReportDayzStartAsync(DayZServer server, IReadOnlySet<int> runningBefore)
     {
-        if (await DayZProcess.WaitForStartAsync(runningBefore))
+        try
+        {
+            var remembered = await LaunchHistory.RememberIfConfirmedAsync(
+                _settings,
+                server.Id,
+                launchOk: true,
+                () => DayZProcess.WaitForStartAsync(runningBefore));
+            if (!remembered)
+            {
+                Log.Write($"DayZ process NOT FOUND after launch server='{server.Name}'");
+                return;
+            }
+
             _telemetry.Report(LauncherTelemetry.DayzStart, server);
-        else
-            Log.Write($"DayZ process NOT FOUND after launch server='{server.Name}'");
+            SaveServerSnapshot(server);
+            _settings.Save();
+            if (!IsDisposed)
+                _ = SendStateAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Launch HISTORY ERROR " + ex);
+        }
     }
 
     private async Task InitializeWebViewAsync()
@@ -540,6 +562,13 @@ public sealed class MainForm : Form
         if (_isBusy || SelectedServer() is not { } server)
             return;
 
+        // Один новый процесс должен подтвердить только одну попытку запуска.
+        if (!_pendingGameStart.IsCompleted)
+        {
+            SetStatus("Ожидаю запуска DayZ. Дождитесь появления игры или окончания проверки.");
+            return;
+        }
+
         if (GameLauncher.IsGameRunning())
         {
             SetBusy(true, "Закрываю запущенный DayZ...");
@@ -556,27 +585,30 @@ public sealed class MainForm : Form
         Log.Write($"Launch START server='{server.Name}' mods={server.ModIds.Count} address={server.Ip}:{server.Port}");
         _telemetry.Report(LauncherTelemetry.Play, server);
         _settings.PlayerName = PlayerNames.Normalize(_settings.PlayerName);
-        _settings.History.Remove(server.Id);
-        _settings.History.Insert(0, server.Id);
-        _settings.History = _settings.History.Take(MaxHistorySize).ToList();
-        SaveServerSnapshot(server);
         _settings.Save();
 
         SetBusy(true, "Проверяю моды перед запуском...");
         try
         {
-            await ResolveModsBeforeLaunchAsync(server);
+            IReadOnlySet<int> runningBefore = new HashSet<int>();
+            var preparation = await LaunchHistory.PrepareAsync(
+                async () =>
+                {
+                    await ResolveModsBeforeLaunchAsync(server);
+                    return await _modPreparation.EnsureModsReadyAsync(server);
+                },
+                async () =>
+                {
+                    SetStatus("Запускаю DayZ...");
+                    runningBefore = DayZProcess.RunningIds();
+                    var result = await _gameLauncher.LaunchAsync(server, _settings.PlayerName);
+                    Log.Write($"Launch RESULT ok={result.Ok} message='{result.Message}'");
+                    SetStatus(result.Message);
+                    return result;
+                });
 
-            if (!await _modPreparation.EnsureModsReadyAsync(server))
-                return;
-
-            SetStatus("Запускаю DayZ...");
-            var runningBefore = DayZProcess.RunningIds();
-            var result = await _gameLauncher.LaunchAsync(server, _settings.PlayerName);
-            Log.Write($"Launch RESULT ok={result.Ok} message='{result.Message}'");
-            if (result.Ok)
-                _ = ReportDayzStartAsync(server, runningBefore);
-            SetStatus(result.Message);
+            if (preparation.CanWaitForProcess)
+                _pendingGameStart = ReportDayzStartAsync(server, runningBefore);
         }
         catch (Exception ex)
         {
