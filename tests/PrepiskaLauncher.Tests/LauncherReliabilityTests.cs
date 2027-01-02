@@ -222,9 +222,9 @@ public class LauncherReliabilityTests
     }
 
     [Fact]
-    public void OrdinaryBuildVersion_Is1_2_13WithoutATag()
+    public void OrdinaryBuildVersion_Is1_2_14WithoutATag()
     {
-        Assert.Equal("1.2.13", AppInfo.Version);
+        Assert.Equal("1.2.14", AppInfo.Version);
         Assert.Matches("^[0-9]+\\.[0-9]+\\.[0-9]+$", AppInfo.Version);
     }
 
