@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using PrepiskaLauncher.Core;
 using PrepiskaLauncher.Models;
 
 namespace PrepiskaLauncher.Services;
@@ -125,6 +126,119 @@ public sealed class SteamLibrary
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Каталог workshop/content/221100/{modId} внутри одной из переданных библиотек.
+    /// Путь извне принимается только если он совпадает с таким каталогом и не является ссылкой наружу.
+    /// </summary>
+    internal static string? FindVerifiedWorkshopContentDirectory(string modId, IReadOnlyList<string>? libraryRoots, string? reportedPath)
+    {
+        if (!Format.IsWorkshopId(modId) || libraryRoots is null || libraryRoots.Count == 0)
+            return null;
+
+        var verified = new List<string>();
+        foreach (var root in libraryRoots)
+        {
+            if (string.IsNullOrWhiteSpace(root))
+                continue;
+
+            string candidate;
+            try
+            {
+                candidate = Path.Combine(root, "steamapps", "workshop", "content", DayZAppIdText, modId);
+            }
+            catch (ArgumentException)
+            {
+                continue;
+            }
+
+            var canonical = CanonicalWorkshopContentDirectory(candidate, modId);
+            if (canonical is null || verified.Contains(canonical, StringComparer.OrdinalIgnoreCase))
+                continue;
+
+            verified.Add(canonical);
+        }
+
+        if (verified.Count == 0)
+            return null;
+
+        var reported = NormalizeFullPath(reportedPath);
+        if (reported is not null)
+        {
+            var match = verified.FirstOrDefault(path => string.Equals(path, reported, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+                return match;
+        }
+
+        return verified[0];
+    }
+
+    /// <summary>
+    /// Полный путь каталога контента мода. null, если это не каталог Workshop для данного ID
+    /// или фактическая цель ссылки отличается от самого каталога.
+    /// </summary>
+    internal static string? CanonicalWorkshopContentDirectory(string? path, string modId)
+    {
+        if (!Format.IsWorkshopId(modId) || string.IsNullOrWhiteSpace(path))
+            return null;
+
+        var full = NormalizeFullPath(path);
+        if (full is null || !HasWorkshopContentShape(full, modId) || !Directory.Exists(full))
+            return null;
+
+        string final;
+        try
+        {
+            var resolved = Directory.ResolveLinkTarget(full, returnFinalTarget: true);
+            final = resolved is null ? full : NormalizeFullPath(resolved.FullName) ?? "";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+
+        if (!string.Equals(full, final, StringComparison.OrdinalIgnoreCase) || !HasWorkshopContentShape(final, modId))
+            return null;
+
+        return full;
+    }
+
+    private static bool HasWorkshopContentShape(string fullPath, string modId)
+    {
+        if (!string.Equals(Path.GetFileName(fullPath), modId, StringComparison.Ordinal))
+            return false;
+
+        var appFolder = Path.GetDirectoryName(fullPath);
+        if (appFolder is null || !string.Equals(Path.GetFileName(appFolder), DayZAppIdText, StringComparison.Ordinal))
+            return false;
+
+        var kindFolder = Path.GetDirectoryName(appFolder);
+        if (kindFolder is null || !string.Equals(Path.GetFileName(kindFolder), "content", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var workshopFolder = Path.GetDirectoryName(kindFolder);
+        return workshopFolder is not null
+            && string.Equals(Path.GetFileName(workshopFolder), "workshop", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? NormalizeFullPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return null;
+
+        try
+        {
+            var full = Path.GetFullPath(path);
+            var root = Path.GetPathRoot(full);
+            if (!string.IsNullOrEmpty(root) && full.Length > root.Length)
+                full = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return full;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
+        {
+            return null;
+        }
     }
 
     private static string WorkshopContentFolder(string libraryRoot, string modId) =>

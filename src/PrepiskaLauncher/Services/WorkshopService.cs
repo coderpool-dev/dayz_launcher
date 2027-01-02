@@ -45,11 +45,17 @@ public sealed class WorkshopService(SteamLibrary steam)
         };
 
         using var timeoutCts = new CancellationTokenSource(timeout);
+        Process? process = null;
+        Task<string>? stdoutTask = null;
+        Task<string>? stderrTask = null;
         try
         {
-            using var process = Process.Start(startInfo)!;
-            var stdoutTask = process.StandardOutput.ReadToEndAsync(timeoutCts.Token);
-            var stderrTask = process.StandardError.ReadToEndAsync(timeoutCts.Token);
+            process = Process.Start(startInfo);
+            if (process is null)
+                return WorkshopResult.Fail("Не удалось запустить WorkshopHelper.");
+
+            stdoutTask = process.StandardOutput.ReadToEndAsync(timeoutCts.Token);
+            stderrTask = process.StandardError.ReadToEndAsync(timeoutCts.Token);
             await process.WaitForExitAsync(timeoutCts.Token);
             var stdout = await stdoutTask;
             var stderr = await stderrTask;
@@ -65,11 +71,56 @@ public sealed class WorkshopService(SteamLibrary steam)
         }
         catch (OperationCanceledException)
         {
+            StopHelper(process);
+            await DrainAsync(stdoutTask);
+            await DrainAsync(stderrTask);
             return WorkshopResult.Fail("WorkshopHelper не ответил вовремя.");
         }
         catch (Exception ex)
         {
+            StopHelper(process);
+            await DrainAsync(stdoutTask);
+            await DrainAsync(stderrTask);
             return WorkshopResult.Fail(ex.Message);
+        }
+        finally
+        {
+            process?.Dispose();
+        }
+    }
+
+    /// <summary>Останавливает WorkshopHelper и его дочерние процессы. Повторный вызов и уже завершённый процесс безопасны.</summary>
+    internal static void StopHelper(Process? process)
+    {
+        if (process is null)
+            return;
+
+        try
+        {
+            if (process.HasExited)
+                return;
+
+            process.Kill(entireProcessTree: true);
+            process.WaitForExit(2000);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            Log.Write("WorkshopHelper stop failed: " + ex.Message);
+        }
+    }
+
+    private static async Task DrainAsync(Task<string>? task)
+    {
+        if (task is null)
+            return;
+
+        try
+        {
+            await task.WaitAsync(TimeSpan.FromSeconds(2));
+        }
+        catch
+        {
+            // Процесс уже остановлен, недочитанный вывод не нужен.
         }
     }
 

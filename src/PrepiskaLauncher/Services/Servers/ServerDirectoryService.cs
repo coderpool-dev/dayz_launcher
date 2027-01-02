@@ -177,7 +177,7 @@ public sealed class ServerDirectoryService
             var rawServers = await FetchRawServersAsync(ct);
             if (rawServers.Count > 0)
             {
-                await File.WriteAllTextAsync(AppPaths.RawServerCacheFile, JsonSerializer.Serialize(rawServers, JsonOptions), ct);
+                await AtomicFile.WriteAllTextAsync(AppPaths.RawServerCacheFile, JsonSerializer.Serialize(rawServers, JsonOptions), ct);
                 return (ParseUsable(rawServers), "api");
             }
         }
@@ -216,10 +216,6 @@ public sealed class ServerDirectoryService
     private static List<DayZServer> ParseUsable(IEnumerable<JsonElement> rawServers) =>
         rawServers.Select(ServerJsonParser.Parse).Where(ServerJsonParser.IsUsable).ToList();
 
-    private static async Task WriteAtomicallyAsync(string path, string content, CancellationToken ct)
-    {
-        var tempPath = path + ".tmp";
-        await File.WriteAllTextAsync(tempPath, content, ct);
-        File.Move(tempPath, path, overwrite: true);
-    }
+    private static Task WriteAtomicallyAsync(string path, string content, CancellationToken ct) =>
+        AtomicFile.WriteAllTextAsync(path, content, ct);
 }

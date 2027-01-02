@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\LauncherRelease;
 use App\Release\ReleaseStorage;
+use App\Release\ReleaseWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -25,6 +26,7 @@ final class LauncherReleaseCrudController extends AbstractCrudController
 {
     public function __construct(
         private readonly ReleaseStorage $storage,
+        private readonly ReleaseWriter $releases,
         private readonly UrlGeneratorInterface $urls,
     ) {
     }
@@ -68,26 +70,17 @@ final class LauncherReleaseCrudController extends AbstractCrudController
 
     public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
-        $this->storeUpload($entityInstance);
-        parent::persistEntity($entityManager, $entityInstance);
+        $this->releases->persist($entityManager, $entityInstance);
     }
 
     public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
-        $this->storeUpload($entityInstance);
-        parent::updateEntity($entityManager, $entityInstance);
+        $this->releases->update($entityManager, $entityInstance);
     }
 
     public function deleteEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
         parent::deleteEntity($entityManager, $entityInstance);
         $this->storage->remove($entityInstance);
-    }
-
-    private function storeUpload(LauncherRelease $release): void
-    {
-        if ($release->getUpload() !== null) {
-            $this->storage->store($release, $release->getUpload());
-        }
     }
 }

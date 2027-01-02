@@ -10,7 +10,7 @@
     <RootNamespace>PrepiskaLauncher</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>PREPISKA DayZ Launcher</Product>
-    <Version>1.2.12</Version>
+    <Version>1.2.14</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -36,7 +36,7 @@
   </PropertyGroup>
 
   <Target Name="IncludeWorkshopHelper" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
-    <MSBuild Projects="$(WorkshopHelperProject)" Targets="Build" RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;PublishDir">
+    <MSBuild Projects="$(WorkshopHelperProject)" Targets="Build" Properties="EnableWindowsTargeting=$(EnableWindowsTargeting)" RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;PublishDir">
       <Output TaskParameter="TargetOutputs" PropertyName="WorkshopHelperTargetPath" />
     </MSBuild>
 

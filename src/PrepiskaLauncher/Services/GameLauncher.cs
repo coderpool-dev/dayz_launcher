@@ -209,6 +209,7 @@ public sealed class GameLauncher(SteamLibrary steam, WorkshopService workshop)
 
         var libraryRoots = steam.LibraryRoots();
         var modPaths = new List<string>();
+        var prepared = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         // Сервера перечисляют зависимые моды раньше базовых (например, "PODPIVAS Lite" перед
         // "PODPIVAS" и CF), а DayZ должен загружать базовые моды первыми — поэтому идём с конца.
@@ -217,31 +218,51 @@ public sealed class GameLauncher(SteamLibrary steam, WorkshopService workshop)
             if (!requestedIds.Contains(item.Id))
                 continue;
 
-            if (string.IsNullOrWhiteSpace(item.Path) || !steam.IsWorkshopModReady(item.Id, libraryRoots))
+            if (!steam.IsWorkshopModReady(item.Id, libraryRoots))
                 throw new InvalidOperationException($"Мод {item.Name} ({item.Id}) ещё загружается в Steam.");
 
             var displayName = !string.IsNullOrWhiteSpace(item.Name)
                 ? item.Name
                 : server.ModNameAt(server.ModIds.IndexOf(item.Id)) is { Length: > 0 } serverName ? serverName : $"mod_{item.Id}";
 
-            var link = Path.Combine(linksRoot, ModFolderName(displayName, item.Id));
-            CreateJunction(link, item.Path);
-            modPaths.Add(Directory.Exists(link) ? link : item.Path);
+            var folderName = ModFolderName(displayName, item.Id);
+            var link = ModLinkPath(linksRoot, folderName);
+            var target = SteamLibrary.FindVerifiedWorkshopContentDirectory(item.Id, libraryRoots, item.Path);
+            if (link is null || target is null)
+                throw new InvalidOperationException($"Мод {item.Name} ({item.Id}) не найден в проверенном каталоге Workshop.");
+
+            if (prepared.TryGetValue(folderName, out var previousTarget)
+                && !string.Equals(previousTarget, target, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Ссылки модов совпали по имени и ведут в разные каталоги: {folderName}");
+
+            prepared[folderName] = target;
+            CreateJunction(link, target, item.Id);
+            modPaths.Add(Directory.Exists(link) ? link : target);
         }
 
         return modPaths;
     }
 
-    private static void CreateJunction(string link, string target)
+    private static void CreateJunction(string link, string target, string modId)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        var verified = SteamLibrary.CanonicalWorkshopContentDirectory(target, modId);
+        if (verified is null || !string.Equals(verified, target, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Цель ссылки мода не является каталогом Workshop для этого ID.");
+
+        var parent = Path.GetDirectoryName(link);
+        if (string.IsNullOrEmpty(parent) || string.Equals(Path.GetFullPath(link), verified, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Некорректный путь ссылки мода.");
+
+        Directory.CreateDirectory(parent);
+        var linkArgument = FormatCmdArgument(link);
+        var targetArgument = FormatCmdArgument(verified);
         if (Directory.Exists(link))
         {
             try { Directory.Delete(link); }
-            catch { RunHidden("cmd", $"/c rmdir \"{link}\""); }
+            catch { RunHidden("cmd", "/c rmdir " + linkArgument); }
         }
 
-        var exitCode = RunHidden("cmd", $"/c mklink /J \"{link}\" \"{target}\"");
+        var exitCode = RunHidden("cmd", "/c mklink /J " + linkArgument + " " + targetArgument);
         if (exitCode != 0 && !Directory.Exists(link))
             throw new InvalidOperationException("mklink /J не смог создать junction для мода.");
     }
@@ -259,20 +280,93 @@ public sealed class GameLauncher(SteamLibrary steam, WorkshopService workshop)
         return process?.ExitCode ?? -1;
     }
 
-    private static string ModFolderName(string name, string modId)
+    /// <summary>
+    /// Имя junction внутри !dayzlauncher. ID мода всегда остаётся в имени, в том числе когда название обрезается до 120 символов.
+    /// </summary>
+    internal static string ModFolderName(string? name, string? modId)
     {
+        const int maxLength = 120;
+        var id = SanitizePathSegment(modId).Trim().TrimEnd('.', ' ');
+        if (id.Length == 0)
+            id = "mod";
+
+        var body = SanitizePathSegment(name).Trim().TrimEnd('.', ' ');
+        if (body.StartsWith('@'))
+            body = body[1..].Trim().TrimEnd('.', ' ');
+        if (body.Length == 0)
+            body = "mod";
+
+        var suffix = "_" + id;
+        if (suffix.Length + 1 > maxLength)
+            return "@" + id;
+
+        var maxBody = maxLength - suffix.Length - 1;
+        if (body.Length > maxBody)
+        {
+            body = body[..maxBody];
+            if (body.Length > 0 && char.IsHighSurrogate(body[^1]))
+                body = body[..^1];
+            body = body.TrimEnd('.', ' ', '_');
+        }
+
+        if (body.Length == 0)
+            body = "mod";
+
+        var folder = "@" + body + suffix;
+        return folder.Length > maxLength ? "@" + id : folder;
+    }
+
+    /// <summary>Полный путь прямой дочерней ссылки. null, если имя выходит из каталога ссылок.</summary>
+    internal static string? ModLinkPath(string linksRoot, string folderName)
+    {
+        if (string.IsNullOrWhiteSpace(linksRoot)
+            || string.IsNullOrWhiteSpace(folderName)
+            || folderName is "." or ".."
+            || folderName.IndexOfAny(['\\', '/', Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) >= 0)
+            return null;
+
+        string root;
+        string link;
+        try
+        {
+            root = Path.GetFullPath(linksRoot);
+            link = Path.GetFullPath(Path.Combine(root, folderName));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
+        {
+            return null;
+        }
+
+        var parent = Path.GetDirectoryName(link.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (parent is null || !string.Equals(parent, root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        return link;
+    }
+
+    /// <summary>Аргумент cmd в кавычках. Кавычки и перевод строки отклоняются, % экранируется, хвостовой слэш не экранирует кавычку.</summary>
+    internal static string FormatCmdArgument(string path)
+    {
+        if (path.IndexOfAny(['"', '\r', '\n']) >= 0)
+            throw new InvalidOperationException("Путь мода содержит недопустимые символы.");
+
+        var trimmed = path.TrimEnd('\\', '/');
+        if (trimmed.Length == 2 && trimmed[1] == ':')
+            trimmed = path;
+
+        if (trimmed.Length == 0)
+            throw new InvalidOperationException("Путь мода содержит недопустимые символы.");
+
+        return "\"" + trimmed.Replace("%", "%%") + "\"";
+    }
+
+    private static string SanitizePathSegment(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return "";
+
         var invalidChars = Path.GetInvalidFileNameChars().Concat(['<', '>', ':', '"', '/', '\\', '|', '?', '*']).ToHashSet();
-        var cleaned = new string(name.Select(ch => invalidChars.Contains(ch) || char.IsControl(ch) ? '_' : ch).ToArray())
-            .Trim()
-            .TrimEnd('.', ' ');
-
-        if (string.IsNullOrWhiteSpace(cleaned))
-            cleaned = $"mod_{modId}";
-
-        if (!cleaned.StartsWith('@'))
-            cleaned = "@" + cleaned;
-
-        return cleaned.Length > 120 ? cleaned[..120] : cleaned;
+        return new string(value.Select(ch => invalidChars.Contains(ch) || char.IsControl(ch) ? '_' : ch).ToArray());
     }
 
     private static string QuoteArgument(string value) =>

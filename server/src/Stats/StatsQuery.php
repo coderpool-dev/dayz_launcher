@@ -44,7 +44,7 @@ final class StatsQuery
     }
 
     /**
-     * По дням за последние $days дней: уникальные IP, установки и нажатия «Играть».
+     * По дням за последние $days дней: уникальные лаунчеры и нажатия «Играть».
      *
      * @return list<array{day: string, uniqueIps: int, launchers: int, plays: int}>
      */

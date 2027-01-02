@@ -10,6 +10,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -19,7 +21,16 @@ jobs:
         run: dotnet test PrepiskaLauncher.sln -c Release
 
       - name: Publish
-        run: dotnet publish src/PrepiskaLauncher/PrepiskaLauncher.csproj -c Release -o publish
+        shell: pwsh
+        run: |
+          $tag = git tag --merged HEAD --sort=-version:refname |
+            Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
+            Select-Object -First 1
+          $publishArgs = @('src/PrepiskaLauncher/PrepiskaLauncher.csproj', '-c', 'Release', '-o', 'publish')
+          if ($tag) {
+            $publishArgs += "-p:Version=$($tag.Substring(1))"
+          }
+          dotnet publish @publishArgs
 
       - uses: actions/upload-artifact@v4
         with:

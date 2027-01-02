@@ -34,10 +34,16 @@ public sealed class AppSettings
         return new AppSettings();
     }
 
-    public void Save()
+    public void Save() => SaveTo(AppPaths.SettingsFile);
+
+    /// <summary>Атомарно записывает текущие настройки. Имена свойств файла не меняются.</summary>
+    internal void SaveTo(string path)
     {
-        Directory.CreateDirectory(AppPaths.DataDirectory);
-        File.WriteAllText(AppPaths.SettingsFile, JsonSerializer.Serialize(this, JsonOptions));
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
     }
 }
 

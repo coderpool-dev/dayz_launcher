@@ -124,13 +124,13 @@
             <p class="muted">Пока никто не запускал игру через лаунчер.</p>
         {% else %}
             <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="Таблица статистики — прокрутка по горизонтали"><table class="stats-servers">
-                <thead><tr><th>Сервер</th><th>Адрес</th><th class="num">Нажатий</th><th class="num">Уникальных IP</th></tr></thead>
+                <thead><tr><th>Сервер</th><th>Адрес</th><th class="num">Нажатий</th><th class="num">Уникальных лаунчеров</th></tr></thead>
                 {% for row in topServers %}
                     <tr>
                         <td data-label="Сервер">{{ row.serverName }}</td>
                         <td class="muted" data-label="Адрес">{{ row.serverAddress }}</td>
                         <td class="num" data-label="Нажатий">{{ row.plays }}</td>
-                        <td class="num" data-label="Уникальных IP">{{ row.players }}</td>
+                        <td class="num" data-label="Уникальных лаунчеров">{{ row.players }}</td>
                     </tr>
                 {% endfor %}
             </table></div>
